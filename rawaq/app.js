@@ -12,6 +12,7 @@
     push: { publicKey: '', worker: '' },
   }, window.RAWAQ_CONFIG || {});
   CFG.cloud = Object.assign({ cloudName: '', uploadPreset: '', uploadUrl: '' }, CFG.cloud || {});
+  CFG.files = Object.assign({ upload: '', host: '' }, CFG.files || {});
 
   const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const ID_LEN = 6;
@@ -1744,7 +1745,7 @@
   function updateSend() {
     const has = !!input.value.trim();
     $('#send').disabled = !has;
-    $('.composer-box').classList.toggle('typing-text', has || !!S.editing || !cloudReady() || !(window.AudioContext || window.webkitAudioContext));
+    $('.composer-box').classList.toggle('typing-text', has || !!S.editing || !uploadsReady() || !(window.AudioContext || window.webkitAudioContext));
   }
 
   let typingAt = 0;
@@ -2657,12 +2658,22 @@
   const uploads = new Map();
   const MAX_FILE = 50 * 1024 * 1024;
   const cloudReady = () => !!(CFG.cloud.uploadPreset && (CFG.cloud.cloudName || CFG.cloud.uploadUrl));
-  const uploadUrl = () => CFG.cloud.uploadUrl ||
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(CFG.cloud.cloudName)}/raw/upload`;
+  const cloudUrl = (type) => CFG.cloud.uploadUrl ||
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(CFG.cloud.cloudName)}/${type}/upload`;
+  const storageReady = () => !!CFG.files.upload;
+  const uploadsReady = () => storageReady() || cloudReady();
+  const hostOf = (u) => { try { return new URL(u).host.toLowerCase(); } catch (_) { return ''; } };
 
   const KINDS = ['image', 'video', 'audio', 'file'];
   const SAFE_INLINE = /^(image\/(jpeg|png|gif|webp|avif)|video\/(mp4|webm|quicktime|ogg)|audio\/(webm|ogg|mp4|mpeg|aac|wav|x-wav|x-m4a|mp3))(;[\w=. -]*)?$/i;
-  const okUrl = (u) => typeof u === 'string' && u.length <= 600 && !/[\s"'<>\\]/.test(u) && CFG.mediaHosts.some((h) => u.startsWith(h));
+  const okUrl = (u) => {
+    if (typeof u !== 'string' || u.length > 600 || /[\s"'<>\\]/.test(u) || !/^https:\/\//.test(u)) return false;
+    const h = hostOf(u);
+    if (!h) return false;
+    if (CFG.files.host && /^[a-z0-9]+\.public\.blob\.vercel-storage\.com$/.test(h)) return true;
+    return [...CFG.mediaHosts, CFG.files.host].filter(Boolean).some((x) => hostOf(x) === h);
+  };
+  const viaProxy = (u) => (CFG.files.host && hostOf(u) === hostOf(CFG.files.host) ? '/b' + new URL(u).pathname : '');
   const num = (v, max) => (Number.isFinite(v) && v > 0 && v <= max ? Math.round(v) : 0);
   const cleanFileName = (s) => String(s || '').replace(CTRL, '').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 120);
 
@@ -2672,7 +2683,7 @@
     if (!kind) return null;
     const base = { kind, w: num(x.w, 20000), h: num(x.h, 20000), dur: num(x.dur, 36000) };
     if (x.v === 2) {
-      if (!Array.isArray(x.parts) || !x.parts.length || x.parts.length > 8 || !x.parts.every(okUrl)) return null;
+      if (!Array.isArray(x.parts) || !x.parts.length || x.parts.length > 16 || !x.parts.every(okUrl)) return null;
       if (typeof x.key !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(x.key)) return null;
       if (typeof x.iv !== 'string' || !/^[A-Za-z0-9+/]{11}=$/.test(x.iv)) return null;
       const md = Object.assign(base, { v: 2, parts: x.parts.slice(), key: x.key, iv: x.iv, size: num(x.size, 2 * MAX_FILE) });
@@ -2732,7 +2743,11 @@
       const n = md.parts.length;
       const chunks = [];
       for (let i = 0; i < n; i++) {
-        const res = await fetch(md.parts[i], { referrerPolicy: 'no-referrer', credentials: 'omit' });
+        const opts = { referrerPolicy: 'no-referrer', credentials: 'omit' };
+        const proxied = viaProxy(md.parts[i]);
+        let res = null;
+        if (proxied) { try { res = await fetch(proxied, opts); } catch (_) { res = null; } }
+        if (!res || !res.ok) res = await fetch(md.parts[i], opts);
         if (!res.ok) throw new Error('fetch ' + res.status);
         chunks.push(await E.decryptPart(md.key, md.iv, i, n, new Uint8Array(await res.arrayBuffer())));
       }
@@ -3032,7 +3047,7 @@
   async function pickMedia(file) {
     const id = S.active;
     if (!file || !id) return;
-    if (!cloudReady()) {
+    if (!uploadsReady()) {
       toast('رفع الملفات غير متاح', { icon: 'alert' });
       return;
     }
@@ -3119,28 +3134,54 @@
   }
 
   const randomName = () => rand(24, 'abcdefghijkmnopqrstuvwxyz23456789');
+  const CLOUD_TRIES = [['raw', true], ['raw', false], ['auto', false]];
   function uploadPart(bytes, up, onProgress, attempt = 0) {
     return new Promise((resolve) => {
+      const [type, withId] = CLOUD_TRIES[attempt];
       const fd = new FormData();
       const pid = randomName();
       fd.append('file', new Blob([bytes], { type: 'application/octet-stream' }), pid + '.bin');
       fd.append('upload_preset', CFG.cloud.uploadPreset);
-      if (attempt < 1) fd.append('public_id', pid + '.bin');
+      if (withId) fd.append('public_id', pid + '.bin');
       const xhr = new XMLHttpRequest();
       up.xhr = xhr;
-      xhr.open('POST', uploadUrl());
+      xhr.open('POST', cloudUrl(type));
       xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress((e.loaded / e.total) * bytes.length); };
-      xhr.onerror = () => resolve(null);
+      const next = (why) => {
+        up.err = why;
+        if (attempt + 1 < CLOUD_TRIES.length && uploads.has(up.mid)) { uploadPart(bytes, up, onProgress, attempt + 1).then(resolve); return; }
+        resolve(null);
+      };
+      xhr.onerror = () => next('Cloudinary: ما قدرنا نوصل');
       xhr.onabort = () => resolve(null);
       xhr.onload = () => {
         let res = null;
         try { res = JSON.parse(xhr.responseText); } catch (_) {}
         if (xhr.status >= 200 && xhr.status < 300 && res && res.secure_url && res.existing !== true && okUrl(res.secure_url)) { resolve(res.secure_url); return; }
-        const retry = (xhr.status === 400 && res && res.error && /public.?id/i.test(String(res.error.message))) || (res && res.existing === true);
-        if (attempt < 1 && retry) { uploadPart(bytes, up, onProgress, attempt + 1).then(resolve); return; }
-        resolve(null);
+        const msg = res && res.error && res.error.message ? String(res.error.message) : 'HTTP ' + xhr.status;
+        next('Cloudinary: ' + msg.slice(0, 100));
       };
       xhr.send(fd);
+    });
+  }
+
+  function storagePart(bytes, up, onProgress) {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      up.xhr = xhr;
+      xhr.open('POST', CFG.files.upload);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress((e.loaded / e.total) * bytes.length); };
+      xhr.onerror = () => { up.err = 'التخزين: ما قدرنا نوصل'; resolve(null); };
+      xhr.onabort = () => resolve(null);
+      xhr.onload = () => {
+        let res = null;
+        try { res = JSON.parse(xhr.responseText); } catch (_) {}
+        if (xhr.status >= 200 && xhr.status < 300 && res && okUrl(res.url)) { resolve(res.url); return; }
+        up.err = 'التخزين: ' + String((res && res.error) || 'HTTP ' + xhr.status).slice(0, 100);
+        resolve(null);
+      };
+      xhr.send(new Blob([bytes], { type: 'application/octet-stream' }));
     });
   }
 
@@ -3150,35 +3191,48 @@
     m.st = 'failed';
     saveMsgs(cid);
     if (S.active === cid) refreshRow(m);
-    toast('فشل الرفع', { icon: 'alert' });
+    if (up.err) console.warn('hams: upload failed:', up.err);
+    toast(up.err ? `فشل الرفع: ${up.err}` : 'فشل الرفع', { icon: 'alert', ms: 6000 });
+  }
+
+  async function sendParts(cid, m, up, buf, partSize, send) {
+    let enc;
+    try { enc = await E.encryptFile(buf, partSize); } catch (_) { up.err = 'تعذّر التشفير'; return null; }
+    const total = enc.parts.reduce((n, p) => n + p.length, 0);
+    let done = 0;
+    const urls = [];
+    up.pct = 0;
+    if (S.active === cid) paintProgress(m.id, 0);
+    for (const part of enc.parts) {
+      if (!uploads.has(m.id)) return null;
+      const url = await send(part, up, (loaded) => {
+        up.pct = (done + loaded) / total;
+        if (S.active === cid) paintProgress(m.id, up.pct);
+      });
+      if (!url || !uploads.has(m.id)) return null;
+      urls.push(url);
+      done += part.length;
+    }
+    return cleanMedia(Object.assign({}, m.media, { v: 2, parts: urls, key: enc.key, iv: enc.iv }));
   }
 
   async function startUpload(cid, m) {
     const up = uploads.get(m.id);
     if (!up || !up.blob) return;
     m.st = 'uploading';
-    up.pct = 0;
-    let enc;
-    try { enc = await E.encryptFile(await up.blob.arrayBuffer()); } catch (_) { uploadFailed(cid, m, up); return; }
-    const total = enc.parts.reduce((n, p) => n + p.length, 0);
-    let done = 0;
-    const urls = [];
-    for (const part of enc.parts) {
-      if (!uploads.has(m.id)) return;
-      const url = await uploadPart(part, up, (loaded) => {
-        up.pct = (done + loaded) / total;
-        if (S.active === cid) paintProgress(m.id, up.pct);
-      });
-      if (!uploads.has(m.id)) return;
-      if (!url) { uploadFailed(cid, m, up); return; }
-      urls.push(url);
-      done += part.length;
-    }
-    const media = cleanMedia(Object.assign({}, m.media, { v: 2, parts: urls, key: enc.key, iv: enc.iv }));
+    up.mid = m.id;
+    up.err = '';
+    let buf;
+    try { buf = await up.blob.arrayBuffer(); } catch (_) { up.err = 'ما قدرنا نقرأ الملف'; uploadFailed(cid, m, up); return; }
+    let media = null;
+    if (storageReady()) media = await sendParts(cid, m, up, buf, 4 * 1024 * 1024, storagePart);
+    if (!media && uploads.has(m.id) && cloudReady()) media = await sendParts(cid, m, up, buf, E.PART, uploadPart);
+    if (!uploads.has(m.id)) return;
     if (!media) { uploadFailed(cid, m, up); return; }
     if (up.preview) primeMedia(media, up.preview);
     up.xhr = null;
     up.blob = null;
+    up.err = '';
     m.media = media;
     m.st = 'pending';
     saveMsgs(cid);
@@ -3792,7 +3846,7 @@
   }
   function startRecording(held) {
     if (rec || !S.active) return;
-    if (!cloudReady()) { toast('رفع الملفات غير متاح', { icon: 'alert' }); return; }
+    if (!uploadsReady()) { toast('رفع الملفات غير متاح', { icon: 'alert' }); return; }
     if (call) { toast('ما تقدر تسجّل أثناء المكالمة', { icon: 'alert' }); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('المتصفح لا يدعم التسجيل', { icon: 'alert' }); return; }
@@ -4682,7 +4736,7 @@
     });
 
     $('#btn-attach').addEventListener('click', () => {
-      if (!cloudReady()) {
+      if (!uploadsReady()) {
         toast('رفع الملفات غير متاح', { icon: 'alert' });
         return;
       }

@@ -97,7 +97,7 @@ try {
   await A.page.mouse.up();
   await until(() => B.page.locator('#messages .msg.them .media.voice').count(), 30000, 'B gets voice message');
   assert(true, 'hold-to-record sends an encrypted voice message');
-  const head = h.uploadLog[h.uploadLog.length - 1].head.toString('hex');
+  const head = h.storageLog[h.storageLog.length - 1].head.toString('hex');
   assert(!head.startsWith('1a45dfa3') && !head.includes('66747970'), 'uploaded voice bytes are not a readable WebM/MP4');
   await B.page.locator('#messages .msg.them .media.voice .v-play').last().click();
   await until(() => B.page.locator('#messages .msg.them .media.voice.playing .v-wave i.on').count(), 10000, 'voice playing');

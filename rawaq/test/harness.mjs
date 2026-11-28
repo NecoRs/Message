@@ -20,10 +20,14 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
   });
   const uploads = new Map();
   const uploadLog = [];
+  const stored = new Map();
+  const storageLog = [];
+  const flags = { storageDown: false, cloudRejectRaw: false, cloudDown: false };
   const config = {
     peer: { host: '127.0.0.1', port: peer, path: '/', secure: false, config: { iceServers: [] } },
     db: { url: `http://127.0.0.1:${fb}`, instance: '' },
     cloud: { cloudName: 'test', uploadPreset: 'test' },
+    files: { upload: '/api/upload', host: 'https://blob.test/' },
     push: { publicKey: '', worker: '' },
   };
   const base = `http://127.0.0.1:${web}/`;
@@ -32,8 +36,27 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
     const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 780 }, permissions: ['microphone', 'camera', 'clipboard-read', 'clipboard-write'] });
     await ctx.addInitScript((c) => { window.RAWAQ_CONFIG = c; }, opts.config || config);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await ctx.route('**/api/upload', async (route) => {
+      const req = route.request();
+      if (flags.storageDown) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'storage down' }) });
+      const body = req.postDataBuffer() || Buffer.alloc(0);
+      const id = Math.random().toString(36).slice(2, 12);
+      const url = `https://blob.test/f/${id}-x.bin`;
+      stored.set(`/f/${id}-x.bin`, body);
+      storageLog.push({ url, size: body.length, head: body.subarray(0, 16), type: req.headers()['content-type'] });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url, size: body.length }) });
+    });
+    const serveStored = async (route, pathname) => {
+      const body = stored.get(pathname);
+      if (!body) return route.fulfill({ status: 404, body: 'nf' });
+      await route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/octet-stream', body });
+    };
+    await ctx.route(/\/b\/f\//, (route) => serveStored(route, new URL(route.request().url()).pathname.replace(/^\/b/, '')));
+    await ctx.route('https://blob.test/**', (route) => serveStored(route, new URL(route.request().url()).pathname));
     await ctx.route('https://api.cloudinary.com/**', async (route) => {
       const req = route.request();
+      if (flags.cloudDown) return route.abort();
+      if (flags.cloudRejectRaw && /\/raw\//.test(req.url())) return route.fulfill({ status: 400, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify({ error: { message: 'Raw uploads are not allowed for this preset' } }) });
       const buf = req.postDataBuffer() || Buffer.alloc(0);
       const ct = req.headers()['content-type'] || '';
       const boundary = (ct.match(/boundary=(.+)$/) || [])[1];
@@ -116,7 +139,7 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
     servers.fb.close();
   }
 
-  return { browser, servers, client, signup, startChat, openChat, sendText, close, uploads, uploadLog, config, base };
+  return { browser, servers, client, signup, startChat, openChat, sendText, close, uploads, uploadLog, stored, storageLog, flags, config, base };
 }
 
 export function assert(cond, msg) {

@@ -67,11 +67,12 @@ const bodyClose = html.lastIndexOf('</body>');
 if (bodyOpen < 0 || bodyClose < 0) fail('index.html has no <body>');
 const head = html.slice(0, bodyOpen);
 const body = html.slice(bodyOpen + 6, bodyClose);
-const splashEnd = body.indexOf('</script>');
+const hasSplash = body.trimStart().startsWith('<div class="splash"');
+const splashEnd = hasSplash ? body.indexOf('</script>') + 9 : 0;
 const noscriptAt = body.indexOf('<noscript>');
-if (!body.trimStart().startsWith('<div class="splash"') || splashEnd < 0 || noscriptAt < splashEnd) fail('unexpected body layout (splash, splash script, app markup, noscript, scripts)');
-const splash = body.slice(0, splashEnd + 9);
-const appMarkup = body.slice(splashEnd + 9, noscriptAt);
+if (noscriptAt < splashEnd || (hasSplash && splashEnd < 9)) fail('unexpected body layout (optional splash, app markup, noscript, scripts)');
+const splash = body.slice(0, splashEnd);
+const appMarkup = body.slice(splashEnd, noscriptAt);
 const tail = body.slice(noscriptAt);
 const noscript = tail.slice(0, tail.indexOf('</noscript>') + 11);
 const scripts = [...tail.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -88,13 +89,13 @@ const bundle = [inject, ...known.filter((k) => own.includes(k)).map((k) => read(
 const appJs = obfuscate(bundle);
 write('app.js', appJs);
 
-const splashMin = await minifyHtml(splash, htmlOpts);
+const splashMin = splash ? await minifyHtml(splash, htmlOpts) : '';
 const inlineJs = [...splashMin.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const scriptHashes = inlineJs.map((s) => `'sha256-${sha(s, 'base64')}'`);
 const dev = (process.env.HAMS_DEV_ORIGINS || '').split(/\s+/).filter(Boolean).join(' ');
 const csp = [
   "default-src 'self'",
-  `script-src 'self' ${scriptHashes.join(' ')}`,
+  `script-src 'self' ${scriptHashes.join(' ')}`.trim(),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' blob: data: https://res.cloudinary.com",

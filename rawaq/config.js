@@ -4,8 +4,8 @@ window.RAWAQ_CONFIG = Object.assign({
     url: '',
   },
   push: {
-    publicKey: '',
-    worker: '',
+    publicKey: 'BHn5RSAVb4tvRnteJMeX_ZZHbvB8lSx8AdLhKkahHHP3lrgIRHx1zAOl9zwRZaAMTyYwcFmB4TRuB-gUuhC7SRk',
+    worker: '/api/push',
   },
   cloud: {
     cloudName: 'ipz2vzxb',

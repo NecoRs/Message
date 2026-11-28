@@ -5,7 +5,7 @@
   "engines": { "node": "22.x" },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/e2e.test.mjs"
+    "test": "node --test test/e2e.test.mjs test/push.test.mjs"
   },
   "devDependencies": {
     "acorn": "8.19.0",

@@ -51,7 +51,7 @@ try {
   await until(async () => (await B.page.locator('#call').getAttribute('hidden')) !== null, 10000, 'B call closed');
   await until(() => B.page.locator('#messages .sys-row').count(), 5000, 'call log row');
   const logB = await B.page.locator('#messages .sys-row').last().textContent();
-  assert(/مكالمة صوتية · \d+:\d\d/.test(logB), 'call is logged in the chat: ' + logB.trim());
+  assert(/Voice call · \d+:\d\d/.test(logB), 'call is logged in the chat: ' + logB.trim());
 
   await A.page.click('#btn-video');
   await until(() => B.page.locator('#call[data-state="incoming"]').count(), 15000, 'B gets video call');
@@ -84,7 +84,7 @@ try {
   await A.page.click('#btn-voice');
   await until(() => B.page.locator('#call[data-state="incoming"]').count(), 15000, 'B rings (tampered)');
   await B.page.click('#call-accept');
-  await until(async () => ((await B.page.locator('#messages .sys-row').last().textContent()) || '').includes('أُوقفت لسبب أمني'), 25000, 'insecure call stopped');
+  await until(async () => ((await B.page.locator('#messages .sys-row').last().textContent()) || '').includes('Stopped for security'), 25000, 'insecure call stopped');
   assert((await B.page.locator('#call[data-state="active"]').count()) === 0, 'a call whose fingerprint does not match is stopped before going live');
   await A.page.reload();
   await A.page.waitForSelector('#v-main.on');

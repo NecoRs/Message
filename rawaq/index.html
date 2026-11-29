@@ -1,48 +1,46 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0B0E13">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="همس — محادثات خاصة مشفّرة بين الطرفين. اكتب اسمك، خذ معرّفك، وابدأ المحادثة.">
-  <meta property="og:title" content="همس">
-  <meta property="og:description" content="محادثات خاصة مشفّرة بين الطرفين. اكتب اسمك، خذ معرّفك، وابدأ المحادثة.">
+  <meta name="description" content="Hush — private, end-to-end encrypted messages. Pick a name, get your ID, start talking.">
+  <meta property="og:title" content="Hush">
+  <meta property="og:description" content="Private, end-to-end encrypted messages. Pick a name, get your ID, start talking.">
   <meta property="og:type" content="website">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="همس">
-  <title>همس</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23000'/%3E%3Cg transform='translate%287 7%29 scale%28.708%29' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8h24a6.5 6.5 0 0 1 6.5 6.5v13A6.5 6.5 0 0 1 36 34H23l-8.5 6.5V34H12a6.5 6.5 0 0 1-6.5-6.5v-13A6.5 6.5 0 0 1 12 8Z'/%3E%3Cpath d='M24 14.5v13'/%3E%3Cpath d='M17 18v6M31 18v6'/%3E%3C/g%3E%3C/svg%3E">
+  <meta name="apple-mobile-web-app-title" content="Hush">
+  <title>Hush</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <linearGradient id="vgrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffffff"/>
-        <stop offset=".5" stop-color="#a8a8a8"/>
-        <stop offset="1" stop-color="#ffffff"/>
-        <animateTransform attributeName="gradientTransform" type="rotate" values="0 .5 .5;360 .5 .5" dur="7s" repeatCount="indefinite"/>
+        <stop offset="0" stop-color="#4C9BFF"/>
+        <stop offset="1" stop-color="#5B50EC"/>
       </linearGradient>
       <symbol id="vbadge" viewBox="0 0 24 24">
         <path fill="url(#vgrad)" d="M12 1.6l2.2 1.6 2.7-.2.9 2.6 2.3 1.4-.6 2.6 1.3 2.4-1.9 1.9.2 2.7-2.6.8-1.3 2.4-2.6-.6L12 22.4l-2.2-1.6-2.6.6-1.3-2.4-2.6-.8.2-2.7-1.9-1.9 1.3-2.4-.6-2.6 2.3-1.4.9-2.6 2.7.2Z"/>
-        <path d="m8.4 12.2 2.4 2.4 4.9-5" fill="none" stroke="#000" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="m8.4 12.2 2.4 2.4 4.9-5" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
       <symbol id="shield" viewBox="0 0 24 24">
         <path fill="#fff" d="M12 2.6 4.4 5.5v5.7c0 4.7 3.2 8.8 7.6 10.2 4.4-1.4 7.6-5.5 7.6-10.2V5.5Z"/>
         <path d="m8.5 12.2 2.4 2.4 4.7-4.9" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
       <symbol id="mark" viewBox="0 0 48 48">
-        <path pathLength="1" d="M12 8h24a6.5 6.5 0 0 1 6.5 6.5v13A6.5 6.5 0 0 1 36 34H23l-8.5 6.5V34H12a6.5 6.5 0 0 1-6.5-6.5v-13A6.5 6.5 0 0 1 12 8Z"/>
-        <path pathLength="1" d="M24 14.5v13"/>
-        <path pathLength="1" d="M17 18v6M31 18v6"/>
+        <path pathLength="1" d="M24 7c9.9 0 18 7 18 15.6S33.9 38.2 24 38.2c-2.2 0-4.3-.3-6.2-1L10 40.5l2.2-6.6C8.4 31 6 27 6 22.6 6 14 14.1 7 24 7Z"/>
+        <path pathLength="1" d="M19 15.5v14"/>
+        <path pathLength="1" d="M19 23.2c0-2.4 2-4.2 4.6-4.2s4.4 1.8 4.4 4.4v6.1"/>
       </symbol>
     </defs>
   </svg>
@@ -53,24 +51,24 @@
       <div class="center">
         <div class="welcome reveal">
           <svg class="mark draw" style="--i:0" viewBox="0 0 48 48" aria-hidden="true">
-            <path pathLength="1" d="M12 8h24a6.5 6.5 0 0 1 6.5 6.5v13A6.5 6.5 0 0 1 36 34H23l-8.5 6.5V34H12a6.5 6.5 0 0 1-6.5-6.5v-13A6.5 6.5 0 0 1 12 8Z"/>
-            <path pathLength="1" d="M24 14.5v13"/>
-            <path pathLength="1" d="M17 18v6M31 18v6"/>
+            <path pathLength="1" d="M24 7c9.9 0 18 7 18 15.6S33.9 38.2 24 38.2c-2.2 0-4.3-.3-6.2-1L10 40.5l2.2-6.6C8.4 31 6 27 6 22.6 6 14 14.1 7 24 7Z"/>
+            <path pathLength="1" d="M19 15.5v14"/>
+            <path pathLength="1" d="M19 23.2c0-2.4 2-4.2 4.6-4.2s4.4 1.8 4.4 4.4v6.1"/>
           </svg>
-          <h1 class="wordmark" id="w-title" style="--i:1">هَمس</h1>
-          <p class="tagline" style="--i:2">مساحة هادئة لحديثك الخاص</p>
+          <h1 class="wordmark" id="w-title" style="--i:1">Hush</h1>
+          <p class="tagline" style="--i:2">Private messages. End-to-end encrypted.</p>
           <form class="stack" id="f-welcome" style="--i:3" novalidate>
-            <label class="sr-only" for="in-name">اسمك</label>
-            <input class="input input-lg" id="in-name" maxlength="30" placeholder="اكتب اسمك" autocomplete="nickname" enterkeyhint="go" dir="auto">
+            <label class="sr-only" for="in-name">Your name</label>
+            <input class="input input-lg" id="in-name" maxlength="30" placeholder="Your name" autocomplete="nickname" enterkeyhint="go" dir="auto">
             <p class="field-error" id="welcome-err" role="alert"></p>
             <button class="btn btn-primary btn-block" type="submit">
-              <span>ادخل</span>
-              <svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>Continue</span>
+              <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
           </form>
           <p class="fineprint" style="--i:4">
             <svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-            <span>الرسائل مشفّرة بين الطرفين</span>
+            <span>Messages are end-to-end encrypted</span>
           </p>
         </div>
       </div>
@@ -79,125 +77,124 @@
     <section class="view" id="v-id" aria-labelledby="id-title">
       <div class="center">
         <div class="welcome reveal">
-          <p class="eyebrow" style="--i:0">أهلاً، <span id="id-hello" dir="auto"></span></p>
-          <h2 class="title" id="id-title" style="--i:1">هذا معرّفك في همس</h2>
-          <div class="id-code" id="id-code" style="--i:2" dir="ltr"></div>
-          <p class="muted" style="--i:3">شارك معرّفك ليتواصلوا معك</p>
+          <p class="eyebrow" style="--i:0">Hi, <span id="id-hello" dir="auto"></span></p>
+          <h2 class="title" id="id-title" style="--i:1">This is your Hush ID</h2>
+          <div class="id-code" id="id-code" style="--i:2"></div>
+          <p class="muted" style="--i:3">Share it so friends can message you</p>
           <div class="row" style="--i:4">
             <button class="btn btn-soft" type="button" data-copy-id>
               <svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
-              <span>نسخ المعرّف</span>
+              <span>Copy ID</span>
             </button>
             <button class="btn btn-soft" type="button" data-share>
               <svg class="i" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 13v5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-5"/></svg>
-              <span>مشاركة الرابط</span>
+              <span>Share link</span>
             </button>
           </div>
           <button class="btn btn-primary btn-block" type="button" id="btn-enter" style="--i:5">
-            <span>ابدأ المحادثات</span>
-            <svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>Go to messages</span>
+            <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </div>
       </div>
     </section>
 
     <section class="view main" id="v-main">
-      <aside class="sidebar" aria-label="المحادثات">
+      <aside class="sidebar" aria-label="Messages">
         <header class="side-head">
           <div class="brand">
             <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg></span>
             <div class="brand-text">
-              <b>همس</b>
-              <button class="net" id="net" type="button" data-state="idle" title="حالة الاتصال">
+              <b>Hush</b>
+              <button class="net" id="net" type="button" data-state="idle" title="Connection status">
                 <i></i><span id="net-text">…</span>
               </button>
             </div>
           </div>
           <div class="head-actions">
-            <button class="avatar-btn" id="btn-me" type="button" aria-label="حسابك">
+            <button class="icon-btn ghost" id="btn-new" type="button" aria-label="New message">
+              <svg class="i" viewBox="0 0 24 24"><path d="M12 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/><path d="M17.8 3.7a1.9 1.9 0 0 1 2.7 2.7L12.6 14.3 9.5 15l.7-3.1Z"/></svg>
+            </button>
+            <button class="avatar-btn" id="btn-me" type="button" aria-label="Your profile">
               <span class="avatar sm" id="me-avatar"></span>
             </button>
           </div>
         </header>
 
         <div class="me-card">
-          <button class="me-card-main" type="button" data-copy-id aria-label="نسخ معرّفك">
-            <span class="me-card-label">معرّفك <span class="vslot" id="me-badge"></span></span>
-            <b class="me-card-id" dir="ltr" data-my-id></b>
+          <button class="me-card-main" type="button" data-copy-id aria-label="Copy your ID">
+            <span class="me-card-label">Your ID <span class="vslot" id="me-badge"></span></span>
+            <b class="me-card-id" data-my-id></b>
           </button>
-          <button class="icon-btn ghost" type="button" data-copy-id aria-label="نسخ المعرّف">
+          <button class="icon-btn ghost" type="button" data-copy-id aria-label="Copy ID">
             <svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
           </button>
-          <button class="icon-btn ghost" type="button" data-qr aria-label="رمز QR لمعرّفك">
+          <button class="icon-btn ghost" type="button" data-qr aria-label="QR code for your ID">
             <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 19.5h1.5M19.5 14v1.5"/></svg>
           </button>
-          <button class="icon-btn ghost" type="button" data-share aria-label="مشاركة رابط الدعوة">
+          <button class="icon-btn ghost" type="button" data-share aria-label="Share invite link">
             <svg class="i" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 13v5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-5"/></svg>
           </button>
         </div>
 
         <div class="search" id="search-box" hidden>
           <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-          <label class="sr-only" for="q">ابحث في المحادثات</label>
-          <input id="q" type="search" placeholder="ابحث في المحادثات" autocomplete="off" dir="auto" enterkeyhint="search">
-          <button class="search-x" id="q-x" type="button" aria-label="مسح البحث" hidden>
+          <label class="sr-only" for="q">Search</label>
+          <input id="q" type="search" placeholder="Search" autocomplete="off" dir="auto" enterkeyhint="search">
+          <button class="search-x" id="q-x" type="button" aria-label="Clear search" hidden>
             <svg class="i" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>
           </button>
         </div>
 
         <div class="notif-card" id="notif-card" hidden>
           <svg class="i" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15Z"/><path d="M10 21h4"/></svg>
-          <span>فعّل التنبيهات</span>
-          <button class="btn btn-primary" type="button" id="notif-on">تفعيل</button>
-          <button class="icon-btn ghost" type="button" id="notif-x" aria-label="لاحقاً">
+          <span>Turn on notifications</span>
+          <button class="btn btn-primary" type="button" id="notif-on">Turn on</button>
+          <button class="icon-btn ghost" type="button" id="notif-x" aria-label="Later">
             <svg class="i" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>
           </button>
         </div>
 
-        <h2 class="list-title">المحادثات</h2>
+        <h2 class="list-title">Messages</h2>
         <div class="list-wrap">
           <ul class="list" id="list"></ul>
           <div class="empty" id="list-empty" hidden>
             <svg class="empty-art" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg>
-            <b>لا توجد محادثات بعد</b>
-            <p>ابدأ محادثة جديدة بمعرّف صديقك</p>
+            <b>No messages yet</b>
+            <p>Start a chat with a friend’s ID</p>
           </div>
           <div class="empty empty-sm" id="search-empty" hidden>
-            <b>لا توجد نتائج</b>
+            <b>No results</b>
                       </div>
         </div>
 
-        <button class="fab" id="btn-new" type="button">
-          <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          <span>محادثة جديدة</span>
-        </button>
       </aside>
 
       <main class="chat" id="chat">
         <div class="chat-empty" id="chat-empty">
           <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg>
-          <b>اختر محادثة</b>
-          <p>أو ابدأ محادثة جديدة</p>
+          <b>Your messages</b>
+          <p>Pick a chat or start a new one</p>
         </div>
 
         <div class="chat-pane" id="chat-pane" hidden>
           <header class="chat-head">
-            <button class="icon-btn ghost back" id="btn-back" type="button" aria-label="رجوع">
-              <svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+            <button class="icon-btn ghost back" id="btn-back" type="button" aria-label="Back">
+              <svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
             </button>
-            <span class="avatar head-open" id="c-avatar" role="button" tabindex="0" aria-label="عرض الملف الشخصي"><i class="dot"></i></span>
-            <div class="chat-who head-open" role="button" tabindex="0" aria-label="عرض الملف الشخصي">
+            <span class="avatar head-open" id="c-avatar" role="button" tabindex="0" aria-label="View profile"><i class="dot"></i></span>
+            <div class="chat-who head-open" role="button" tabindex="0" aria-label="View profile">
               <span class="who-line"><b id="c-name" dir="auto"></b><span class="vslot" id="c-badge"></span><span class="shield-slot" id="c-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shield"/></svg></span></span>
               <span class="status" id="c-status"></span>
             </div>
-            <button class="icon-btn ghost" id="btn-video" type="button" aria-label="مكالمة فيديو">
+            <button class="icon-btn ghost" id="btn-video" type="button" aria-label="Video call">
               <svg class="i" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg>
             </button>
-            <button class="icon-btn ghost" id="btn-voice" type="button" aria-label="مكالمة صوتية">
+            <button class="icon-btn ghost" id="btn-voice" type="button" aria-label="Voice call">
               <svg class="i" viewBox="0 0 24 24"><path d="M5 4h3.5l1.8 4.6-2.4 1.6a11 11 0 0 0 5.9 5.9l1.6-2.4L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z"/></svg>
             </button>
-            <button class="icon-btn ghost" id="btn-chat-menu" type="button" aria-label="خيارات المحادثة">
-              <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg>
+            <button class="icon-btn ghost" id="btn-chat-menu" type="button" aria-label="Chat details">
+              <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.1"/></svg>
             </button>
           </header>
 
@@ -214,19 +211,19 @@
           <div class="pin-bar" id="pin-bar" hidden>
             <button class="pin-main" id="pin-open" type="button">
               <svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3.5 3.5v1.5h-11v-1.5L10 9Z"/><path d="M12 14v6"/></svg>
-              <span class="pin-body"><b>رسالة مثبّتة</b><span id="pin-text" dir="auto"></span></span>
+              <span class="pin-body"><b>Pinned message</b><span id="pin-text" dir="auto"></span></span>
             </button>
-            <button class="icon-btn ghost" id="pin-x" type="button" aria-label="إلغاء التثبيت"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <button class="icon-btn ghost" id="pin-x" type="button" aria-label="Unpin"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
           </div>
 
           <div class="find-bar" id="find-bar" hidden>
             <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-            <label class="sr-only" for="find-q">ابحث في المحادثة</label>
-            <input id="find-q" type="search" placeholder="ابحث في المحادثة" dir="auto" autocomplete="off" enterkeyhint="search">
+            <label class="sr-only" for="find-q">Search in chat</label>
+            <input id="find-q" type="search" placeholder="Search in chat" dir="auto" autocomplete="off" enterkeyhint="search">
             <span class="find-n" id="find-n"></span>
-            <button class="icon-btn ghost" id="find-up" type="button" aria-label="النتيجة الأقدم"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
-            <button class="icon-btn ghost" id="find-down" type="button" aria-label="النتيجة الأحدث"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-            <button class="icon-btn ghost" id="find-x" type="button" aria-label="إغلاق البحث"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <button class="icon-btn ghost" id="find-up" type="button" aria-label="Older result"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+            <button class="icon-btn ghost" id="find-down" type="button" aria-label="Newer result"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="icon-btn ghost" id="find-x" type="button" aria-label="Close search"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
           </div>
 
           <div class="scroller" id="scroller">
@@ -236,7 +233,7 @@
             </div>
           </div>
 
-          <button class="jump" id="jump" type="button" aria-label="آخر الرسائل">
+          <button class="jump" id="jump" type="button" aria-label="Latest messages">
             <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
             <span class="jump-n" id="jump-n"></span>
           </button>
@@ -250,7 +247,7 @@
                     <b id="reply-name"></b>
                     <span id="reply-text" dir="auto"></span>
                   </div>
-                  <button class="icon-btn ghost" id="reply-x" type="button" aria-label="إلغاء الرد">
+                  <button class="icon-btn ghost" id="reply-x" type="button" aria-label="Cancel">
                     <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
                   </button>
                 </div>
@@ -261,49 +258,47 @@
                 <span class="emoji-title" id="emoji-title"></span>
                 <div class="emoji-tabs" id="emoji-tabs" role="tablist"></div>
               </div>
-              <div class="emoji-grid" id="emoji-grid" role="listbox" aria-label="الإيموجي"></div>
+              <div class="emoji-grid" id="emoji-grid" role="listbox" aria-label="Emoji"></div>
             </div>
             <div class="composer-box">
-              <button class="attach" id="btn-attach" type="button" aria-label="إرسال ملف أو صورة">
-                <svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5 12.6 19.4a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></svg>
-              </button>
-              <button class="attach" id="btn-emoji" type="button" aria-label="إيموجي">
-                <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/></svg>
+              <button class="attach cam" id="btn-attach" type="button" aria-label="Send a photo or file">
+                <svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
               </button>
               <input type="file" id="in-media" hidden>
-              <label class="sr-only" for="input">رسالتك</label>
-              <textarea id="input" rows="1" placeholder="اكتب رسالة…" maxlength="2000" dir="auto" enterkeyhint="send"></textarea>
-              <button class="send" id="send" type="submit" aria-label="إرسال" disabled>
-                <svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+              <label class="sr-only" for="input">Message</label>
+              <textarea id="input" rows="1" placeholder="Message…" maxlength="2000" dir="auto" enterkeyhint="send"></textarea>
+              <button class="attach" id="btn-emoji" type="button" aria-label="Emoji">
+                <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/></svg>
               </button>
-              <button class="send mic" id="btn-mic" type="button" aria-label="تسجيل رسالة صوتية (اضغط مطوّلاً)">
+              <button class="send" id="send" type="submit" aria-label="Send" disabled>Send</button>
+              <button class="send mic" id="btn-mic" type="button" aria-label="Hold to record a voice message">
                 <svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
               </button>
               <div class="rec-bar" id="rec-bar" hidden>
-                <button class="rec-x" id="rec-cancel" type="button" aria-label="إلغاء التسجيل"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+                <button class="rec-x" id="rec-cancel" type="button" aria-label="Cancel recording"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
                 <span class="rec-dot" aria-hidden="true"></span>
                 <span class="rec-time" id="rec-time">0:00</span>
                 <span class="rec-wave" id="rec-wave" aria-hidden="true"></span>
-                <span class="rec-hint">اسحب للإلغاء ‹</span>
-                <button class="send rec-send" id="rec-send" type="button" aria-label="إرسال الرسالة الصوتية"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+                <span class="rec-hint">‹ Slide to cancel</span>
+                <button class="send rec-send" id="rec-send" type="button" aria-label="Send voice message"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
               </div>
             </div>
           </form>
           <div class="blocked-bar" id="blocked-bar" hidden>
             <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
             <span id="blocked-text"></span>
-            <button class="btn btn-soft" type="button" id="btn-unblock-inline">إلغاء الحظر</button>
+            <button class="btn btn-soft" type="button" id="btn-unblock-inline">Unblock</button>
           </div>
           <div class="drop-zone" id="drop-zone" aria-hidden="true">
-            <div><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><b>أفلت الملف هنا</b></div>
+            <div><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><b>Drop to send</b></div>
           </div>
         </div>
-        <section class="profile" id="profile" aria-label="الملف الشخصي" hidden>
+        <section class="profile" id="profile" aria-label="Profile" hidden>
           <div class="pf-bg"></div>
           <div class="pf-scroll">
             <div class="pf-bar">
-              <button class="icon-btn ghost" id="pf-close" type="button" aria-label="رجوع">
-                <svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+              <button class="icon-btn ghost" id="pf-close" type="button" aria-label="Back">
+                <svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
               </button>
             </div>
             <div class="pf-hero">
@@ -314,29 +309,29 @@
             <div class="pf-actions pf-rise" style="--d:2">
               <button type="button" id="pf-msg">
                 <svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l.9-4.4A8 8 0 1 1 20 12Z"/></svg>
-                <span>رسالة</span>
+                <span>Message</span>
               </button>
               <button type="button" id="pf-copy">
                 <svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
-                <span>نسخ المعرّف</span>
+                <span>Copy ID</span>
               </button>
               <button type="button" id="pf-block">
                 <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
-                <span id="pf-block-label">حظر</span>
+                <span id="pf-block-label">Block</span>
               </button>
             </div>
             <div class="pf-card pf-rise" style="--d:3">
               <div class="pf-row">
-                <span class="pf-row-label">المعرّف</span>
-                <b class="mono" dir="ltr" id="pf-id"></b>
+                <span class="pf-row-label">ID</span>
+                <b class="mono" id="pf-id"></b>
               </div>
               <button class="pf-row pf-safety" type="button" id="pf-safety">
-                <span class="pf-row-label">رمز الأمان</span>
+                <span class="pf-row-label">Security code</span>
                 <span class="pf-safety-state" id="pf-safety-state"></span>
               </button>
               <div class="pf-row pf-verified" id="pf-verified" hidden>
-                <span class="pf-row-label">التوثيق</span>
-                <span class="pf-v"><svg class="vbadge-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#vbadge"/></svg> حساب موثّق</span>
+                <span class="pf-row-label">Verification</span>
+                <span class="pf-v"><svg class="vbadge-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#vbadge"/></svg> Verified account</span>
               </div>
             </div>
           </div>
@@ -348,13 +343,13 @@
       <div class="center">
         <div class="welcome reveal">
           <svg class="mark draw" style="--i:0" viewBox="0 0 48 48" aria-hidden="true">
-            <path pathLength="1" d="M12 8h24a6.5 6.5 0 0 1 6.5 6.5v13A6.5 6.5 0 0 1 36 34H23l-8.5 6.5V34H12a6.5 6.5 0 0 1-6.5-6.5v-13A6.5 6.5 0 0 1 12 8Z"/>
-            <path pathLength="1" d="M24 14.5v13"/>
-            <path pathLength="1" d="M17 18v6M31 18v6"/>
+            <path pathLength="1" d="M24 7c9.9 0 18 7 18 15.6S33.9 38.2 24 38.2c-2.2 0-4.3-.3-6.2-1L10 40.5l2.2-6.6C8.4 31 6 27 6 22.6 6 14 14.1 7 24 7Z"/>
+            <path pathLength="1" d="M19 15.5v14"/>
+            <path pathLength="1" d="M19 23.2c0-2.4 2-4.2 4.6-4.2s4.4 1.8 4.4 4.4v6.1"/>
           </svg>
-          <h2 class="title" style="--i:1">همس مفتوح في نافذة أخرى</h2>
-          <p class="muted" style="--i:2">نافذة واحدة فقط بنفس الوقت</p>
-          <button class="btn btn-primary btn-block" type="button" id="btn-takeover" style="--i:3">استخدمه هنا</button>
+          <h2 class="title" style="--i:1">Hush is open in another window</h2>
+          <p class="muted" style="--i:2">Only one window at a time</p>
+          <button class="btn btn-primary btn-block" type="button" id="btn-takeover" style="--i:3">Use here</button>
         </div>
       </div>
     </section>
@@ -365,23 +360,23 @@
     <form class="sheet" id="f-new" novalidate>
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-new-title">محادثة جديدة</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق">
+        <h3 id="m-new-title">New message</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
             <div class="id-field">
-        <label class="sr-only" for="in-peer">معرّف صديقك</label>
-        <input class="input input-lg id-input" id="in-peer" dir="ltr" maxlength="80" placeholder="K7M2QX" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
-        <button class="paste" id="btn-paste" type="button">لصق</button>
+        <label class="sr-only" for="in-peer">Friend’s ID</label>
+        <input class="input input-lg id-input" id="in-peer" maxlength="80" placeholder="K7M2QX" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <button class="paste" id="btn-paste" type="button">Paste</button>
       </div>
       <p class="field-error" id="new-err" role="alert"></p>
-      <button class="btn btn-primary btn-block" type="submit">ابدأ المحادثة</button>
-      <div class="divider"><span>أو</span></div>
+      <button class="btn btn-primary btn-block" type="submit">Chat</button>
+      <div class="divider"><span>or</span></div>
       <button class="btn btn-soft btn-block" type="button" data-share>
         <svg class="i" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 13v5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-5"/></svg>
-        <span>شارك معرّفك</span>
-        <b class="mono" dir="ltr" data-my-id></b>
+        <span>Share your ID</span>
+        <b class="mono" data-my-id></b>
       </button>
     </form>
   </div>
@@ -391,40 +386,40 @@
     <div class="sheet">
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-me-title">حسابك</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق">
+        <h3 id="m-me-title">Your profile</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
 
       <div class="profile-top">
-        <button class="photo-pick" id="btn-photo" type="button" aria-label="تغيير صورة البروفايل">
+        <button class="photo-pick" id="btn-photo" type="button" aria-label="Change profile photo">
           <span class="avatar xl" id="p-avatar"></span>
           <span class="photo-badge"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></span>
         </button>
-        <button class="link-btn" id="btn-photo-remove" type="button" hidden>إزالة الصورة</button>
+        <button class="link-btn" id="btn-photo-remove" type="button" hidden>Remove photo</button>
         <input type="file" id="in-photo" accept="image/*" hidden>
       </div>
 
       <form class="field-group" id="f-rename" novalidate>
-        <label class="label" for="in-rename">الاسم</label>
+        <label class="label" for="in-rename">Name</label>
         <div class="row-input">
           <input class="input" id="in-rename" maxlength="30" dir="auto" autocomplete="nickname">
-          <button class="btn btn-soft" type="submit">حفظ</button>
+          <button class="btn btn-soft" type="submit">Save</button>
         </div>
       </form>
 
       <div class="field-group">
-        <span class="label">معرّفك</span>
+        <span class="label">Your ID</span>
         <div class="id-box">
-          <b class="mono" dir="ltr" data-my-id></b>
-          <button class="icon-btn" type="button" data-copy-id aria-label="نسخ المعرّف">
+          <b class="mono" data-my-id></b>
+          <button class="icon-btn" type="button" data-copy-id aria-label="Copy ID">
             <svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
           </button>
-          <button class="icon-btn" type="button" data-qr aria-label="رمز QR لمعرّفك">
+          <button class="icon-btn" type="button" data-qr aria-label="QR code for your ID">
             <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 19.5h1.5M19.5 14v1.5"/></svg>
           </button>
-          <button class="icon-btn" type="button" data-share aria-label="مشاركة رابط الدعوة">
+          <button class="icon-btn" type="button" data-share aria-label="Share invite link">
             <svg class="i" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 13v5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-5"/></svg>
           </button>
         </div>
@@ -432,37 +427,37 @@
 
       <button class="row-btn" id="btn-notify" type="button">
         <svg class="i" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15Z"/><path d="M10 21h4"/></svg>
-        <span>تنبيهات الرسائل</span>
+        <span>Notifications</span>
         <span class="row-btn-state" id="notify-state"></span>
       </button>
       <button class="row-btn" id="btn-sound" type="button" role="switch" aria-checked="true">
         <svg class="i" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
-        <span>صوت الرسائل</span>
+        <span>Message sounds</span>
         <span class="switch" aria-hidden="true"><i></i></span>
       </button>
       <button class="row-btn" id="btn-install" type="button" hidden>
         <svg class="i" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>
-        <span>ثبّت همس كتطبيق</span>
+        <span>Install Hush</span>
         <span class="row-btn-state" id="install-state"></span>
       </button>
       <button class="row-btn" id="btn-starred" type="button">
         <svg class="i" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg>
-        <span>الرسائل المميّزة</span>
+        <span>Starred messages</span>
         <span class="row-btn-state" id="starred-count"></span>
       </button>
       <button class="row-btn" id="btn-blocked" type="button">
         <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
-        <span>المحظورون</span>
+        <span>Blocked</span>
         <span class="row-btn-state" id="blocked-count"></span>
       </button>
       <button class="row-btn danger" id="btn-reset" type="button">
         <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
-        <span>حذف بياناتي</span>
+        <span>Delete my data</span>
       </button>
 
       <p class="fineprint">
         <svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-        <span>الرسائل مشفّرة بين الطرفين</span>
+        <span>Messages are end-to-end encrypted</span>
       </p>
     </div>
   </div>
@@ -473,26 +468,26 @@
       <div class="grabber"></div>
       <div class="sheet-head">
         <h3 id="m-chat-title" dir="auto"></h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق">
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <button class="row-btn" id="btn-find" type="button">
         <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-        <span>ابحث في المحادثة</span>
+        <span>Search in chat</span>
       </button>
       <button class="row-btn" id="btn-copy-peer" type="button">
         <svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
-        <span>نسخ معرّفه</span>
-        <b class="row-btn-state mono" dir="ltr" id="m-chat-id"></b>
+        <span>Copy their ID</span>
+        <b class="row-btn-state mono" id="m-chat-id"></b>
       </button>
       <button class="row-btn" id="btn-block" type="button">
         <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
-        <span id="btn-block-label">حظر المستخدم</span>
+        <span id="btn-block-label">Block</span>
       </button>
       <button class="row-btn danger" id="btn-delete-chat" type="button">
         <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
-        <span>حذف المحادثة</span>
+        <span>Delete chat</span>
       </button>
     </div>
   </div>
@@ -502,13 +497,13 @@
     <div class="sheet sheet-sm">
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-blocked-title">المحظورون</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق">
+        <h3 id="m-blocked-title">Blocked</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <ul class="blocked-list" id="blocked-list"></ul>
-      <p class="muted blocked-empty" id="blocked-empty">لا يوجد</p>
+      <p class="muted blocked-empty" id="blocked-empty">No one</p>
     </div>
   </div>
 
@@ -517,27 +512,32 @@
     <form class="sheet" id="f-media" novalidate>
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-media-title">إرسال</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق">
+        <h3 id="m-media-title">Send</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <div class="media-preview" id="media-preview"></div>
+      <button class="vo-toggle" id="vo-toggle" type="button" aria-pressed="false" hidden>
+        <span class="vo-ic" aria-hidden="true">1</span>
+        <span class="vo-text"><b>View once</b><small id="vo-sub">Off · stays in the chat</small></span>
+        <span class="switch" aria-hidden="true"><i></i></span>
+      </button>
       <p class="muted media-info" id="media-info"></p>
       <div class="row-input">
-        <label class="sr-only" for="in-caption">تعليق</label>
-        <input class="input" id="in-caption" maxlength="1000" placeholder="أضف تعليقاً (اختياري)" dir="auto" autocomplete="off" enterkeyhint="send">
-        <button class="send send-lg" type="submit" aria-label="إرسال">
+        <label class="sr-only" for="in-caption">Caption</label>
+        <input class="input" id="in-caption" maxlength="1000" placeholder="Add a caption…" dir="auto" autocomplete="off" enterkeyhint="send">
+        <button class="send send-lg" type="submit" aria-label="Send">
           <svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
         </button>
       </div>
     </form>
   </div>
 
-  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="عرض الوسائط" hidden>
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Media viewer" hidden>
     <div class="viewer-stage" id="viewer-stage"></div>
     <div class="viewer-bar">
-      <button class="icon-btn" id="viewer-close" type="button" aria-label="إغلاق">
+      <button class="icon-btn" id="viewer-close" type="button" aria-label="Close">
         <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <span class="viewer-caption" id="viewer-caption" dir="auto"></span>
@@ -551,7 +551,7 @@
       <h3 class="cf-title" id="cf-title"></h3>
       <p class="muted" id="cf-text"></p>
       <div class="row">
-        <button class="btn btn-soft" type="button" data-close>إلغاء</button>
+        <button class="btn btn-soft" type="button" data-close>Cancel</button>
         <button class="btn btn-primary" type="button" id="cf-ok"></button>
       </div>
     </div>
@@ -562,57 +562,57 @@
     <div class="sheet sheet-sm qr-sheet">
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-qr-title">رمز معرّفك</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق">
+        <h3 id="m-qr-title">Your QR code</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <div class="qr-card">
-        <div class="qr" id="qr" role="img" aria-label="رمز QR لرابط دعوتك"></div>
-        <b class="mono qr-id" dir="ltr" data-my-id></b>
+        <div class="qr" id="qr" role="img" aria-label="QR code for your invite link"></div>
+        <b class="mono qr-id" data-my-id></b>
       </div>
             <div class="row">
-        <button class="btn btn-soft" type="button" data-copy-id>نسخ المعرّف</button>
-        <button class="btn btn-primary" type="button" data-share>مشاركة الرابط</button>
+        <button class="btn btn-soft" type="button" data-copy-id>Copy ID</button>
+        <button class="btn btn-primary" type="button" data-share>Share link</button>
       </div>
     </div>
   </div>
 
   <div class="ctx" id="ctx" hidden>
     <div class="ctx-backdrop" data-ctx-close></div>
-    <div class="ctx-card" id="ctx-card" role="menu" aria-label="خيارات الرسالة">
+    <div class="ctx-card" id="ctx-card" role="menu" aria-label="Message options">
       <div class="ctx-reacts" id="ctx-reacts"></div>
       <div class="ctx-list">
         <button type="button" role="menuitem" data-act="reply">
-          <span>رد</span>
+          <span>Reply</span>
           <svg class="i" viewBox="0 0 24 24"><path d="M10 8 5 12l5 4"/><path d="M5 12h9a5 5 0 0 1 5 5v1"/></svg>
         </button>
         <button type="button" role="menuitem" data-act="copy">
-          <span>نسخ النص</span>
+          <span>Copy</span>
           <svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
         </button>
         <button type="button" role="menuitem" data-act="edit">
-          <span>تعديل</span>
+          <span>Edit</span>
           <svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>
         </button>
         <button type="button" role="menuitem" data-act="forward">
-          <span>تحويل</span>
+          <span>Forward</span>
           <svg class="i" viewBox="0 0 24 24"><path d="m14 8 5 4-5 4"/><path d="M19 12h-9a5 5 0 0 0-5 5v1"/></svg>
         </button>
         <button type="button" role="menuitem" data-act="pin">
-          <span id="ctx-pin-label">تثبيت</span>
+          <span id="ctx-pin-label">Pin</span>
           <svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3.5 3.5v1.5h-11v-1.5L10 9Z"/><path d="M12 14v6"/></svg>
         </button>
         <button type="button" role="menuitem" data-act="star">
-          <span id="ctx-star-label">تمييز</span>
+          <span id="ctx-star-label">Star</span>
           <svg class="i" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg>
         </button>
         <button type="button" role="menuitem" data-act="unsend" class="danger">
-          <span>حذف لدى الجميع</span>
+          <span>Unsend</span>
           <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/><path d="m9.5 11.5 5 5M14.5 11.5l-5 5"/></svg>
         </button>
         <button type="button" role="menuitem" data-act="delete" class="danger">
-          <span>حذف عندي</span>
+          <span>Delete for you</span>
           <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
         </button>
       </div>
@@ -627,9 +627,9 @@
         <span class="vpop-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <svg class="vpop-badge" viewBox="0 0 24 24" aria-hidden="true"><use href="#vbadge"/></svg>
       </div>
-      <b id="vpop-title">حساب موثّق</b>
+      <b id="vpop-title">Verified account</b>
       <p id="vpop-text"></p>
-      <button class="btn btn-soft btn-block" type="button" data-vpop-close>حسناً</button>
+      <button class="btn btn-soft btn-block" type="button" data-vpop-close>OK</button>
     </div>
   </div>
 
@@ -638,20 +638,20 @@
     <div class="sheet sheet-sm safety-sheet">
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-safety-title">رمز الأمان</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق">
+        <h3 id="m-safety-title">Security code</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
       <div class="sf-alert" id="sf-alert" hidden>
         <svg class="i" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>
-        <span>تغيّر رمز الأمان لهذا الشخص. إذا ما تعرف السبب، لا تكمل المحادثة.</span>
+        <span>Their security code changed. If you don’t know why, don’t continue the chat.</span>
       </div>
       <p class="muted sf-text" id="sf-text"></p>
-      <div class="sf-grid" id="sf-grid" dir="ltr" aria-label="أرقام رمز الأمان"></div>
-      <div class="qr-card sf-qr"><div class="qr" id="sf-qr" role="img" aria-label="رمز QR لرمز الأمان"></div></div>
+      <div class="sf-grid" id="sf-grid" aria-label="Security code digits"></div>
+      <div class="qr-card sf-qr"><div class="qr" id="sf-qr" role="img" aria-label="QR code of the security code"></div></div>
       <div class="row">
-        <button class="btn btn-soft" type="button" id="sf-copy">نسخ الرمز</button>
+        <button class="btn btn-soft" type="button" id="sf-copy">Copy code</button>
         <button class="btn btn-primary" type="button" id="sf-verify"></button>
       </div>
     </div>
@@ -662,12 +662,12 @@
     <form class="sheet sheet-sm" id="f-forward" novalidate>
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-forward-title">تحويل إلى</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <h3 id="m-forward-title">Forward to</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
       <ul class="pick-list" id="fw-list"></ul>
-      <p class="muted" id="fw-empty" hidden>ما عندك محادثات ثانية</p>
-      <button class="btn btn-primary btn-block" type="submit" id="fw-send" disabled>تحويل</button>
+      <p class="muted" id="fw-empty" hidden>No other chats yet</p>
+      <button class="btn btn-primary btn-block" type="submit" id="fw-send" disabled>Forward</button>
     </form>
   </div>
 
@@ -676,11 +676,11 @@
     <div class="sheet">
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h3 id="m-starred-title">الرسائل المميّزة</h3>
-        <button class="icon-btn ghost" type="button" data-close aria-label="إغلاق"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <h3 id="m-starred-title">Starred messages</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
       <ul class="star-list" id="star-list"></ul>
-      <p class="muted star-empty" id="star-empty">ما فيه رسائل مميّزة. اضغط مطوّلاً على أي رسالة واختر «تمييز».</p>
+      <p class="muted star-empty" id="star-empty">No starred messages. Long-press a message and choose Star.</p>
     </div>
   </div>
 
@@ -691,24 +691,36 @@
       <span class="avatar xl call-avatar" id="call-avatar"></span>
       <b class="call-name" id="call-name" dir="auto"></b>
       <span class="call-state" id="call-state"></span>
-      <span class="call-secure"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>مشفّرة بين الطرفين</span></span>
+      <span class="call-secure"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>End-to-end encrypted</span></span>
     </div>
     <video class="call-local" id="call-local" autoplay playsinline muted hidden></video>
     <div class="call-actions" id="call-actions">
-      <button class="call-btn" id="call-mute" type="button" aria-label="كتم المايك" aria-pressed="false"><svg class="i on-i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><svg class="i off-i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg></button>
-      <button class="call-btn" id="call-cam" type="button" aria-label="إيقاف الكاميرا" aria-pressed="false"><svg class="i on-i" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg><svg class="i off-i" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3M3 4l17 17"/></svg></button>
-      <button class="call-btn" id="call-flip" type="button" aria-label="تبديل الكاميرا" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 14a8 8 0 0 1-14 4l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
-      <button class="call-btn end" id="call-end" type="button" aria-label="إنهاء المكالمة"><svg class="i" viewBox="0 0 24 24"><path d="M3 13.5c4.9-4.7 13.1-4.7 18 0l-2.2 2.6-3.6-1.4v-2.6a10 10 0 0 0-6.4 0v2.6l-3.6 1.4Z"/></svg></button>
+      <button class="call-btn" id="call-mute" type="button" aria-label="Mute" aria-pressed="false"><svg class="i on-i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><svg class="i off-i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg></button>
+      <button class="call-btn" id="call-cam" type="button" aria-label="Camera off" aria-pressed="false"><svg class="i on-i" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg><svg class="i off-i" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3M3 4l17 17"/></svg></button>
+      <button class="call-btn" id="call-flip" type="button" aria-label="Flip camera" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 14a8 8 0 0 1-14 4l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
+      <button class="call-btn end" id="call-end" type="button" aria-label="End call"><svg class="i" viewBox="0 0 24 24"><path d="M3 13.5c4.9-4.7 13.1-4.7 18 0l-2.2 2.6-3.6-1.4v-2.6a10 10 0 0 0-6.4 0v2.6l-3.6 1.4Z"/></svg></button>
     </div>
     <div class="call-incoming" id="call-incoming" hidden>
-      <button class="call-btn end big" id="call-decline" type="button" aria-label="رفض"><svg class="i" viewBox="0 0 24 24"><path d="M3 13.5c4.9-4.7 13.1-4.7 18 0l-2.2 2.6-3.6-1.4v-2.6a10 10 0 0 0-6.4 0v2.6l-3.6 1.4Z"/></svg></button>
-      <button class="call-btn accept big" id="call-accept" type="button" aria-label="رد"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h3.5l1.8 4.6-2.4 1.6a11 11 0 0 0 5.9 5.9l1.6-2.4L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z"/></svg></button>
+      <button class="call-btn end big" id="call-decline" type="button" aria-label="Decline"><svg class="i" viewBox="0 0 24 24"><path d="M3 13.5c4.9-4.7 13.1-4.7 18 0l-2.2 2.6-3.6-1.4v-2.6a10 10 0 0 0-6.4 0v2.6l-3.6 1.4Z"/></svg></button>
+      <button class="call-btn accept big" id="call-accept" type="button" aria-label="Reply"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h3.5l1.8 4.6-2.4 1.6a11 11 0 0 0 5.9 5.9l1.6-2.4L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z"/></svg></button>
     </div>
+  </div>
+
+  <div class="vo-viewer" id="vo-viewer" role="dialog" aria-modal="true" aria-label="View once photo" hidden>
+    <div class="vo-bar"><i id="vo-progress"></i></div>
+    <div class="vo-top">
+      <span class="vo-count" id="vo-count"></span>
+      <button class="icon-btn" id="vo-close" type="button" aria-label="Close">
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <canvas class="vo-canvas" id="vo-canvas"></canvas>
+    <p class="vo-note">View once · this photo disappears after you view it</p>
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <noscript><p class="noscript">همس يحتاج تفعيل JavaScript.</p></noscript>
+  <noscript><p class="noscript">Hush needs JavaScript.</p></noscript>
 
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>

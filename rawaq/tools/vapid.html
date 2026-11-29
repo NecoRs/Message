@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>مفاتيح تنبيهات همس</title>
+  <title>Hush push keys</title>
   <style>    :root { --bg: #fff; --fg: #0b0b0b; --muted: #777; --line: #e6e6e6; --soft: #f6f6f6; color-scheme: light dark; }
     @media (prefers-color-scheme: dark) { :root { --bg: #0a0a0a; --fg: #f3f3f3; --muted: #8a8a8a; --line: #262626; --soft: #151515; } }
     body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.7 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
@@ -24,21 +24,21 @@
 </head>
 <body>
   <main>
-    <h1>مفاتيح تنبيهات همس (VAPID)</h1>
-    <p>المفاتيح تتولّد هنا داخل متصفحك، وما تنرسل لأي مكان. ولّدها مرة وحدة بس.</p>
-    <button type="button" id="gen">ولّد المفاتيح</button>
+    <h1>Hush push keys (VAPID)</h1>
+    <p>Keys are generated here in your browser and never sent anywhere. Generate them once.</p>
+    <button type="button" id="gen">Generate keys</button>
     <div id="out" hidden>
       <div class="key">
-        <b>VAPID_PUBLIC — المفتاح العام</b>
-        <small>حطه في <code>config.js</code> داخل <code>push.publicKey</code>، وفي Cloudflare كمتغيّر باسم <code>VAPID_PUBLIC</code>.</small>
+        <b>VAPID_PUBLIC — public key</b>
+        <small>Put it in <code>config.js</code> under <code>push.publicKey</code>, and on the server as a variable named <code>VAPID_PUBLIC</code>.</small>
         <textarea id="pub" readonly></textarea>
-        <button class="copy" type="button" data-copy="pub">نسخ</button>
+        <button class="copy" type="button" data-copy="pub">Copy</button>
       </div>
       <div class="key">
-        <b>VAPID_PRIVATE_JWK — المفتاح الخاص</b>
-        <small class="warn">سري: حطه في Cloudflare فقط كـ Secret باسم <code>VAPID_PRIVATE_JWK</code>. لا ترسله لأحد ولا تحطه في الموقع.</small>
+        <b>VAPID_PRIVATE_JWK — private key</b>
+        <small class="warn">Secret: store it only on the server as a secret named <code>VAPID_PRIVATE_JWK</code>. Never share it or put it in the site.</small>
         <textarea id="priv" readonly></textarea>
-        <button class="copy" type="button" data-copy="priv">نسخ</button>
+        <button class="copy" type="button" data-copy="priv">Copy</button>
       </div>
     </div>
   </main>
@@ -57,8 +57,8 @@
       if (!id) return;
       const t = document.getElementById(id);
       try { await navigator.clipboard.writeText(t.value); } catch (_) { t.select(); document.execCommand('copy'); }
-      e.target.textContent = 'تم النسخ ✓';
-      setTimeout(() => { e.target.textContent = 'نسخ'; }, 1500);
+      e.target.textContent = 'Copied ✓';
+      setTimeout(() => { e.target.textContent = 'Copy'; }, 1500);
     });
   
 </script>

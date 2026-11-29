@@ -66,14 +66,14 @@ self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (wins.some((w) => w.visibilityState === 'visible' && w.focused)) return;
-    await self.registration.showNotification('همس', {
-      body: 'وصلتك رسالة جديدة',
+    await self.registration.showNotification('Hush', {
+      body: 'You have a new message',
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',
       tag: 'rawaq-inbox',
       renotify: true,
-      lang: 'ar',
-      dir: 'rtl',
+      lang: 'en',
+      dir: 'ltr',
       data: { id: '' },
     });
     if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});

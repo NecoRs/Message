@@ -69,7 +69,7 @@ try {
   await sendPhoto('');
   await until(() => A.page.locator('#messages .msg.me .media .up.failed').count(), 20000, 'failed state');
   const toastText = await A.page.locator('#toasts .toast').last().textContent();
-  assert(toastText.includes('فشل الرفع:'), 'when everything fails the toast explains why: ' + toastText.trim());
+  assert(toastText.includes('Upload failed:'), 'when everything fails the toast explains why: ' + toastText.trim());
   h.flags.storageDown = false;
   h.flags.cloudDown = false;
   await A.page.locator('#messages .msg.me .media .up.failed [data-up="retry"]').last().click();

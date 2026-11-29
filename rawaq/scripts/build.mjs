@@ -52,7 +52,7 @@ fs.mkdirSync(out, { recursive: true });
 for (const f of ['manifest.webmanifest']) write(f, JSON.stringify(JSON.parse(read(f))));
 for (const dir of ['icons', 'vendor']) {
   for (const f of fs.readdirSync(path.join(root, dir))) {
-    if (dir === 'icons' && !f.endsWith('.png')) continue;
+    if (dir === 'icons' && !f.endsWith('.png') && f !== 'favicon.svg') continue;
     fs.mkdirSync(path.join(out, dir), { recursive: true });
     fs.copyFileSync(path.join(root, dir, f), path.join(out, dir, f));
   }
@@ -120,7 +120,7 @@ if (!/const CACHE = '[^']*';/.test(sw) || !/const SHELL = \[[\s\S]*?\];/.test(sw
 sw = sw.replace(/const CACHE = '[^']*';/, `const CACHE = 'rawaq-${hash}';`).replace(/const SHELL = \[[\s\S]*?\];/, `const SHELL = ${JSON.stringify(['./', ...files])};`);
 write('sw.js', obfuscate(sw, LIGHT));
 
-const allowed = /^(index\.html|app\.js|sw\.js|style\.css|manifest\.webmanifest|icons\/[\w-]+\.png|vendor\/[\w.-]+\.js)$/;
+const allowed = /^(index\.html|app\.js|sw\.js|style\.css|manifest\.webmanifest|icons\/[\w-]+\.png|icons\/favicon\.svg|vendor\/[\w.-]+\.js)$/;
 const final = [];
 const walk2 = (d) => { for (const f of fs.readdirSync(path.join(out, d))) { const p = path.posix.join(d, f); if (fs.statSync(path.join(out, p)).isDirectory()) walk2(p); else final.push(p); } };
 walk2('');

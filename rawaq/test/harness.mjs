@@ -22,6 +22,7 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
   const uploadLog = [];
   const stored = new Map();
   const storageLog = [];
+  const deleteLog = [];
   const flags = { storageDown: false, cloudRejectRaw: false, cloudDown: false };
   const config = {
     peer: { host: '127.0.0.1', port: peer, path: '/', secure: false, config: { iceServers: [] } },
@@ -38,6 +39,12 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/upload', async (route) => {
       const req = route.request();
+      if (req.method() === 'DELETE') {
+        let urls = [];
+        try { urls = JSON.parse(req.postData() || '{}').urls || []; } catch (_) {}
+        for (const u of urls) { stored.delete(new URL(u).pathname); deleteLog.push(u); }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ deleted: urls.length }) });
+      }
       if (flags.storageDown) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'storage down' }) });
       const body = req.postDataBuffer() || Buffer.alloc(0);
       const id = Math.random().toString(36).slice(2, 12);
@@ -139,7 +146,7 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
     servers.fb.close();
   }
 
-  return { browser, servers, client, signup, startChat, openChat, sendText, close, uploads, uploadLog, stored, storageLog, flags, config, base };
+  return { browser, servers, client, signup, startChat, openChat, sendText, close, uploads, uploadLog, stored, storageLog, deleteLog, flags, config, base };
 }
 
 export function assert(cond, msg) {

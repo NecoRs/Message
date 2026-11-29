@@ -8,17 +8,18 @@ const { chromium } = require('playwright');
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const MARK = [
-  'M12 8h24a6.5 6.5 0 0 1 6.5 6.5v13A6.5 6.5 0 0 1 36 34H23l-8.5 6.5V34H12a6.5 6.5 0 0 1-6.5-6.5v-13A6.5 6.5 0 0 1 12 8Z',
-  'M24 14.5v13',
-  'M17 18v6M31 18v6',
+  'M24 7c9.9 0 18 7 18 15.6S33.9 38.2 24 38.2c-2.2 0-4.3-.3-6.2-1L10 40.5l2.2-6.6C8.4 31 6 27 6 22.6 6 14 14.1 7 24 7Z',
+  'M19 15.5v14',
+  'M19 23.2c0-2.4 2-4.2 4.6-4.2s4.4 1.8 4.4 4.4v6.1',
 ];
 
-const svgFor = (size, { bg = '#000', fg = '#fff', pad = 0.18, radius = 0.22, full = false } = {}) => {
+const svgFor = (size, { pad = 0.2, radius = 0.235, full = false } = {}) => {
   const inner = size * (1 - pad * 2);
   const scale = inner / 48;
   const off = size * pad;
-  const rect = full ? `<rect width="${size}" height="${size}" fill="${bg}"/>` : `<rect width="${size}" height="${size}" rx="${size * radius}" fill="${bg}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${rect}<g transform="translate(${off} ${off}) scale(${scale})" fill="none" stroke="${fg}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${MARK.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
+  const grad = `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B7BFF"/><stop offset=".5" stop-color="#5B50EC"/><stop offset="1" stop-color="#B45CF5"/></linearGradient></defs>`;
+  const rect = full ? `<rect width="${size}" height="${size}" fill="url(#g)"/>` : `<rect width="${size}" height="${size}" rx="${size * radius}" fill="url(#g)"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${grad}${rect}<g transform="translate(${off} ${off}) scale(${scale})" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">${MARK.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
 };
 
 const targets = [
@@ -38,3 +39,4 @@ for (const [file, size, opts] of targets) {
 }
 await browser.close();
 fs.writeFileSync(path.join(root, 'icons', 'mark.svg'), svgFor(512, {}));
+fs.writeFileSync(path.join(root, 'icons', 'favicon.svg'), svgFor(64, { pad: 0.16 }));

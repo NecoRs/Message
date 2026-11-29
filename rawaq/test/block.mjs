@@ -16,8 +16,8 @@ try {
   await A.page.click('#btn-chat-menu');
   await A.page.click('#btn-block');
   await A.page.click('#cf-ok');
-  await until(async () => (await A.page.textContent('#c-name')) === 'لم يتم العثور على الشخص', 5000, 'A sees not found');
-  assert(true, 'blocker sees "لم يتم العثور على الشخص"');
+  await until(async () => (await A.page.textContent('#c-name')) === 'User not found', 5000, 'A sees not found');
+  assert(true, 'blocker sees "User not found"');
   assert((await A.page.locator('#c-avatar.gone').count()) === 1, 'blocked person\'s photo is replaced');
   await A.page.click('.chat-who.head-open');
   await A.page.waitForSelector('#profile.open');
@@ -26,10 +26,10 @@ try {
   await sleep(500);
   await h.sendText(A, 'تجربة');
   await until(() => A.page.locator('#messages .msg.me.err .err-line').count(), 5000, 'A error line');
-  assert((await A.page.locator('#messages .msg.me.err .err-line').last().textContent()).includes('حدث خطأ أثناء الإرسال'), 'sending to a blocked person shows the red error');
+  assert((await A.page.locator('#messages .msg.me.err .err-line').last().textContent()).includes('Couldn’t send'), 'sending to a blocked person shows the red error');
 
-  await until(async () => (await B.page.textContent('#c-name')) === 'لم يتم العثور على الشخص', 20000, 'B sees not found');
-  assert(true, 'the blocked person also sees "لم يتم العثور على الشخص"');
+  await until(async () => (await B.page.textContent('#c-name')) === 'User not found', 20000, 'B sees not found');
+  assert(true, 'the blocked person also sees "User not found"');
   await h.sendText(B, 'وينك؟');
   await until(() => B.page.locator('#messages .msg.me.err').count(), 5000, 'B error');
   assert(true, 'the blocked person gets the red error when sending');

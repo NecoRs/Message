@@ -44,3 +44,19 @@ test('rate limits one address', async () => {
   for (let i = 0; i < 81; i++) last = await call('POST', Buffer.alloc(10, 1), '9.9.9.9');
   assert.equal(last.status, 429);
 });
+
+test('deletes stored parts and ignores foreign URLs', async () => {
+  const dels = [];
+  agent.get('https://vercel.com').intercept({ path: (p) => p.startsWith('/api/blob/delete'), method: 'POST' }).reply(200, (opts) => { dels.push(JSON.parse(opts.body)); return {}; }, { headers: { 'content-type': 'application/json' } }).persist();
+  const good = 'https://lixpxxljhk8copbz.public.blob.vercel-storage.com/f/abcdef0123456789abcdef01-x.bin';
+  const r = await new Promise((resolve) => {
+    const req = Readable.from([Buffer.from(JSON.stringify({ urls: [good, 'https://evil.example.com/f/x', 'nope'] }))]);
+    req.method = 'DELETE';
+    req.headers = { 'x-forwarded-for': '5.5.5.5', 'content-type': 'application/json' };
+    const res = { statusCode: 0, setHeader() {}, end(b) { resolve({ status: this.statusCode, body: JSON.parse(b) }); } };
+    handler(req, res);
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.deleted, 1);
+  assert.deepEqual(dels[0].urls, [good]);
+});

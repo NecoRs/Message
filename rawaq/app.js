@@ -4162,6 +4162,24 @@
   window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('Hush installed', { icon: 'check' }); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
     navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; }).catch(() => {});
+    let hadCtl = !!navigator.serviceWorker.controller;
+    let updateReady = false;
+    const safeToReload = () => !call && !rec && !voOpen && !uploads.size && !input.value.trim() &&
+      !document.querySelector('.modal.open, .sheet-wrap.open, #viewer.open');
+    const tryReload = () => {
+      if (!updateReady || (document.visibilityState === 'visible' && !safeToReload())) return;
+      updateReady = false;
+      try { history.replaceState(history.state, '', location.pathname + (S.active ? '#open=' + S.active : '')); } catch (_) {}
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadCtl) { hadCtl = true; return; }
+      updateReady = true;
+      tryReload();
+    });
+    const checkUpdate = () => { if (swReg && swReg.update) swReg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); tryReload(); });
+    setInterval(() => { if (updateReady) tryReload(); else if (document.visibilityState === 'visible') checkUpdate(); }, 30000);
     navigator.serviceWorker.addEventListener('message', (e) => {
       const d = e.data || {};
       if (d.t === 'open' && typeof d.id === 'string' && S.contacts[d.id] && owner) openChat(d.id);
@@ -5098,6 +5116,23 @@
     window.addEventListener('focus', back);
     if (isTouch) window.addEventListener('blur', away);
     document.addEventListener('pointerdown', back, true);
+    if (!isTouch) return;
+    let edge = null;
+    document.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      edge = null;
+      if (!t || e.touches.length > 1) return;
+      const H = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      if (t.clientY < 28) edge = { y: t.clientY, dir: 1 };
+      else if (t.clientY > H - 36 && !root.classList.contains('kb')) edge = { y: t.clientY, dir: -1 };
+      else back();
+    }, { passive: true, capture: true });
+    document.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (edge && t && (t.clientY - edge.y) * edge.dir > 16) away();
+    }, { passive: true, capture: true });
+    document.addEventListener('touchcancel', () => { if (edge) away(); edge = null; }, { passive: true, capture: true });
+    document.addEventListener('touchend', () => { edge = null; }, { passive: true, capture: true });
   }
 
   let intent = null;

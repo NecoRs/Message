@@ -1,4 +1,7 @@
-import { setup, assert, until, sleep, SHOTS } from './harness.mjs';
+import { setup, assert, until, sleep, SHOTS, here } from './harness.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+let swBackup = null;
 
 const h = await setup(process.argv[2] ? { dir: process.argv[2] } : {});
 let failed = false;
@@ -44,11 +47,39 @@ try {
   await A.page.tap('#messages');
   await sleep(400);
   assert(!(await shown()), 'a tap always clears it, in case the browser misses the return event');
+  const cdp = await A.page.context().newCDPSession(A.page);
+  const H = await A.page.evaluate(() => innerHeight);
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x: 195, y }] });
+  await touch('touchStart', H - 8);
+  await touch('touchMove', H - 40);
+  assert(await shown(), 'swiping up from the bottom edge (home gesture) blurs before iOS takes the app-switcher picture');
+  await touch('touchCancel');
+  await A.page.tap('#messages');
+  await sleep(400);
+  assert(!(await shown()), 'tapping back in clears it');
+  await touch('touchStart', 300);
+  await touch('touchMove', 260);
+  await touch('touchEnd');
+  assert(!(await shown()), 'normal scrolling in the middle of the screen never blurs');
+
+  const swOk = await A.page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!(r && navigator.serviceWorker.controller); }).catch(() => false);
+  if (swOk) {
+    const swFile = path.join(process.argv[2] ? path.resolve(process.argv[2]) : path.join(here, '..'), 'sw.js');
+    swBackup = { file: swFile, text: fs.readFileSync(swFile, 'utf8') };
+    fs.writeFileSync(swFile, swBackup.text + '\n// new version ' + Date.now() + '\n');
+    const nav = A.page.waitForEvent('framenavigated', { timeout: 20000 }).catch(() => null);
+    await A.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert(await nav, 'a new version is picked up and the app reloads itself when you come back to it');
+    await A.page.waitForSelector('#v-main.on');
+    await until(() => A.page.locator('#v-main.chat-open').count(), 10000, 'chat reopened');
+    assert(((await A.page.textContent('#c-name')) || '') === 'Sara', 'after the update it reopens the same chat');
+  } else assert(true, 'service worker not available in this run (skipped update check)');
   assert(!A.page.errors.length, 'no page errors');
 } catch (e) {
   failed = true;
   console.error('FAIL', e.message);
 } finally {
+  if (swBackup) fs.writeFileSync(swBackup.file, swBackup.text);
   await h.close();
   process.exit(failed ? 1 : 0);
 }

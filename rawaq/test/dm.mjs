@@ -22,6 +22,10 @@ try {
   await A.page.waitForSelector('#m-dm.open');
   const opts = await texts(A, '#dm-opts .dm-opt');
   assert(opts.join('|') === 'Off|1 hour|12 hours|1 day|2 days', 'choices: ' + opts.join(', '));
+  const radios = await A.page.$$eval('#dm-opts .dm-radio', (rs) => rs.map((r) => { const b = r.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }));
+  assert(radios.every(([w, hh]) => w === hh && w >= 18 && w <= 26), 'the option circles are round, not stretched: ' + JSON.stringify(radios[0]));
+  await sleep(800);
+  await A.page.screenshot({ path: SHOTS + '/dm-sheet.png' });
   await A.page.locator('#dm-opts .dm-opt', { hasText: '1 hour' }).click();
   await sleep(500);
   await A.page.keyboard.press('Escape');

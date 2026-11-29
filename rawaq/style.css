@@ -2102,3 +2102,4 @@ html.kb { --safe-b: 0px; }
 @keyframes delIn { from { opacity: 0; transform: scale(.96); } }
 .rec-bar:not(.locked) .rec-x, .rec-bar.locked .rec-x { visibility: visible; pointer-events: auto; }
 .rec-bar:not(.locked) .rec-send, .rec-bar.locked .rec-send { display: grid; pointer-events: auto; }
+.row-btn.dm-opt > span.dm-radio { flex: 0 0 22px; width: 22px; min-width: 22px; height: 22px; aspect-ratio: 1; box-sizing: border-box; }

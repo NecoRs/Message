@@ -2050,3 +2050,6 @@ body { font-size: 15px; letter-spacing: -.01em; }
 .bubble.media-only .meta { bottom: 8px; }
 .avatar, .chat-head .avatar, .head-open.avatar { border-radius: 50%; }
 .bubble.media-only .meta { background: none; padding: 0; box-shadow: none; }
+.bubble.has-media.vo-bubble { width: auto; max-width: min(76%, 320px); padding: 0; }
+.media.vo { width: auto; padding: 9px 18px 9px 9px; gap: 10px; }
+.media.vo .vo-ring { width: 28px; height: 28px; }

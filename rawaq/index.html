@@ -155,7 +155,10 @@
           </button>
         </div>
 
-        <h2 class="list-title">Messages</h2>
+        <div class="list-head">
+          <h2 class="list-title">Messages</h2>
+          <button class="req-link" id="btn-requests" type="button">Chat Requests<span class="req-count" id="req-count" hidden></span></button>
+        </div>
         <div class="list-wrap">
           <ul class="list" id="list"></ul>
           <div class="empty" id="list-empty" hidden>
@@ -284,6 +287,13 @@
               </div>
             </div>
           </form>
+          <div class="req-bar" id="req-bar" hidden>
+            <span class="req-ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>
+            <b id="req-title"></b>
+            <p id="req-sub"></p>
+            <button class="btn btn-primary req-send" type="button" id="btn-req-send">Request to Chat</button>
+            <button class="btn btn-soft req-cancel" type="button" id="btn-req-cancel" hidden>Cancel request</button>
+          </div>
           <div class="blocked-bar" id="blocked-bar" hidden>
             <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
             <span id="blocked-text"></span>
@@ -512,6 +522,22 @@
       </div>
       <ul class="blocked-list" id="blocked-list"></ul>
       <p class="muted blocked-empty" id="blocked-empty">No one</p>
+    </div>
+  </div>
+
+  <div class="modal" id="m-requests" role="dialog" aria-modal="true" aria-labelledby="m-requests-title" hidden>
+    <div class="backdrop" data-close></div>
+    <div class="sheet sheet-sm">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <h3 id="m-requests-title">Chat Requests</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="muted req-note">They can’t message or call you until you accept.</p>
+      <ul class="req-list" id="req-list"></ul>
+      <p class="muted blocked-empty" id="req-empty">No chat requests</p>
     </div>
   </div>
 

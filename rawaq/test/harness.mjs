@@ -33,6 +33,7 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
   };
   const base = `http://127.0.0.1:${web}/`;
 
+  const all = [];
   async function client(name, opts = {}) {
     const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 780 }, permissions: ['microphone', 'camera', 'clipboard-read', 'clipboard-write'], ...(opts.ctx || {}) });
     if (opts.clock) await ctx.clock.install();
@@ -104,7 +105,9 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
     page.on('pageerror', (e) => { page.errors.push(e.message); console.log(`[${name}] PAGEERROR`, e.message); });
     page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${name}] console.${m.type()}:`, m.text().slice(0, 300)); });
     await page.goto(base + (opts.hash || ''), { waitUntil: 'load' });
-    return { name, ctx, page };
+    const c = { name, ctx, page };
+    all.push(c);
+    return c;
   }
 
   async function signup(c, displayName) {
@@ -120,12 +123,37 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
     return id;
   }
 
-  async function startChat(c, peerId) {
+  async function startChat(c, peerId, opts = {}) {
     const { page } = c;
     await page.click('#btn-new');
     await page.fill('#in-peer', peerId);
     await page.click('#f-new button[type=submit]');
     await page.waitForSelector('#chat-pane:not([hidden])');
+    if (opts.request === false) return;
+    const req = page.locator('#btn-req-send');
+    if (!(await req.count()) || !(await req.isVisible())) return;
+    await req.click();
+    await page.waitForSelector('#req-bar[data-state="out"]', { timeout: 15000 });
+    const peer = all.find((x) => x.id === peerId);
+    if (!peer || opts.accept === false) return;
+    await acceptRequest(peer, c.id);
+    await page.waitForSelector('#input', { state: 'visible', timeout: 20000 });
+  }
+
+  async function acceptRequest(c, fromId) {
+    const { page } = c;
+    const deadline = Date.now() + 30000;
+    while (!(await page.locator('#req-count:not([hidden])').count())) {
+      if (Date.now() > deadline) throw new Error('no chat request arrived for ' + c.name);
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    await page.click('#btn-requests');
+    await page.waitForSelector('#m-requests.open');
+    await page.locator(`#req-list [data-id="${fromId}"] .req-yes`).click();
+    await page.waitForSelector(`#req-list [data-id="${fromId}"]`, { state: 'detached', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#m-requests.open', { state: 'detached', timeout: 5000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 400));
   }
 
   async function openChat(c, peerId) {
@@ -147,7 +175,7 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
     servers.fb.close();
   }
 
-  return { browser, servers, client, signup, startChat, openChat, sendText, close, uploads, uploadLog, stored, storageLog, deleteLog, flags, config, base };
+  return { browser, servers, client, signup, startChat, acceptRequest, openChat, sendText, close, uploads, uploadLog, stored, storageLog, deleteLog, flags, config, base };
 }
 
 export function assert(cond, msg) {

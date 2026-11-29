@@ -51,6 +51,9 @@
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>',
     ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    ucheck: '<circle cx="9" cy="8" r="3.5"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 11.5l2 2 4-4"/>',
     reply: '<path d="M10 8 5 12l5 4"/><path d="M5 12h9a5 5 0 0 1 5 5v1"/>',
     more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
     cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5Z"/>',
@@ -226,6 +229,8 @@
   const heardNames = new Map();
   const heardPh = new Map();
   const isBlocked = (id) => !!S.blocked[id];
+  const isAccepted = (id) => !!S.contacts[id] && !S.contacts[id].req;
+  const pendingOut = (c) => !!c && (c.req === 'new' || c.req === 'out' || c.req === 'no');
   const NOT_FOUND = 'User not found';
   const isHidden = (id) => !!id && (isBlocked(id) || !!(S.contacts[id] && S.contacts[id].gone));
   const realName = (c) => (c && c.name) || (c && c.id) || '';
@@ -277,7 +282,7 @@
     p.on('connection', (conn) => {
       if (peer !== p) return;
       const pid = idFromPeer(conn.peer);
-      if (!pid || isBlocked(pid)) { try { conn.close(); } catch (_) {} return; }
+      if (!pid || isBlocked(pid) || !S.contacts[pid] || S.contacts[pid].req === 'in') { try { conn.close(); } catch (_) {} return; }
       adopt(conn);
     });
     p.on('disconnected', () => {
@@ -363,7 +368,7 @@
 
   function dial(id) {
     if (!peer || !peer.open || peer.disconnected || !S.me) return;
-    if (id === S.me.id || isOpen(id) || dialing.has(id) || isBlocked(id)) return;
+    if (id === S.me.id || isOpen(id) || dialing.has(id) || isBlocked(id) || !isAccepted(id)) return;
     let conn;
     try {
       conn = peer.connect(CFG.prefix + id, { reliable: true, serialization: 'json' });
@@ -538,7 +543,7 @@
 
   function probeAll() {
     if (!peer || !peer.open || document.visibilityState === 'hidden') return;
-    const ids = Object.keys(S.contacts).filter((id) => !isOpen(id) && !dialing.has(id) && !isBlocked(id));
+    const ids = Object.keys(S.contacts).filter((id) => !isOpen(id) && !dialing.has(id) && !isBlocked(id) && isAccepted(id));
     ids.forEach((id, i) => setTimeout(() => dial(id), i * 180));
   }
 
@@ -770,8 +775,11 @@
 
   function retryMailbox() {
     if (!mbReady() || document.visibilityState === 'hidden') return;
+    flushReqQ();
     for (const id of Object.keys(S.contacts)) {
-      if (isOpen(id) || isBlocked(id)) continue;
+      const rc = S.contacts[id];
+      if (rc.okp) post(id, { t: 'req-ok', ts: rc.okAt || Date.now() }).then((ok) => { if (ok && S.contacts[id]) { delete S.contacts[id].okp; saveContacts(); } });
+      if (isOpen(id) || isBlocked(id) || !isAccepted(id)) continue;
       for (const m of msgsOf(id)) if (m.me && m.st === 'pending') dispatch(id, m);
     }
   }
@@ -816,9 +824,10 @@
       const ph = typeof payload.ph === 'string' ? payload.ph.slice(0, 16) : '';
       heardPh.set(from, ph);
       const c = S.contacts[from];
-      if (c) {
+      const shy = c && pendingOut(c) && !['req', 'req-ok', 'hello'].includes(payload.d.t);
+      if (c && !shy) {
         if (name && name !== c.name) { c.name = name; saveContacts(); refreshContact(from); }
-        if (ph && c.ph !== ph && payload.d.t !== 'avatar') post(from, { t: 'avatar?' });
+        if (ph && c.ph !== ph && payload.d.t !== 'avatar' && c.req !== 'in') post(from, { t: 'avatar?' });
       }
       const ts = Number.isFinite(payload.ts) ? payload.ts : 0;
       try { onData(from, payload.d, ts); } catch (e) { console.warn('hams: inbox item failed', e); }
@@ -894,6 +903,11 @@
       return;
     }
     if (d.t === 'blk' || d.t === 'unblk') { onBlockSignal(id, d, sentAt); return; }
+    const rc = S.contacts[id];
+    if (!rc || rc.req === 'in') { onStranger(id, d); return; }
+    if (rc.req) { if (!onPendingOut(id, rc, d)) return; }
+    else if (d.t === 'req') { post(id, { t: 'req-ok', ts: Date.now() }); return; }
+    else if (d.t === 'req-ok' || d.t === 'req-no' || d.t === 'req-cancel') return;
     switch (d.t) {
       case 'hello': {
         const name = cleanName(d.name);
@@ -936,12 +950,225 @@
     }
   }
 
-  function receive(id, d) {
+  const REQ_PREVIEW = { new: 'Request to chat', out: 'Request sent', no: 'Request declined' };
+  const reqNoted = new Map();
+  function onStranger(id, d) {
+    if (d.t === 'req') { inboundReq(id); return; }
+    if (d.t === 'req-cancel') { if (S.contacts[id]) dropContact(id); return; }
+    if (d.t === 'msg') { inboundReq(id); receive(id, d, true); return; }
+    if (d.t === 'avatar' && S.contacts[id]) receiveAvatarPart(id, d);
+  }
+  function onPendingOut(id, c, d) {
+    if (d.t === 'req-ok') { reqAccepted(id, 'them'); return false; }
+    if (d.t === 'req') { reqAccepted(id, 'me'); post(id, { t: 'req-ok', ts: Date.now() }); return false; }
+    if (d.t === 'req-no') {
+      if (c.req === 'out') {
+        c.req = 'no';
+        c.updated = Date.now();
+        saveContacts();
+        refreshReqUI(id);
+        if (!isViewing(id)) toast(`${nameOf(c)} declined your chat request`, { icon: 'ban', ms: 3500 });
+      }
+      return false;
+    }
+    return d.t === 'hello' || d.t === 'avatar' || d.t === 'avatar?';
+  }
+  function inboundReq(id) {
+    let c = S.contacts[id];
+    const now = Date.now();
+    if (!c) c = S.contacts[id] = { id, name: heardNames.get(id) || '', unread: 0, last: null, updated: now, seen: 0, req: 'in', reqAt: now };
+    else {
+      c.reqAt = now;
+      if (!c.name && heardNames.get(id)) c.name = heardNames.get(id);
+    }
+    saveContacts();
+    renderRequests();
+    if (now - (reqNoted.get(id) || 0) > 60000) { reqNoted.set(id, now); notifyReq(c); }
+  }
+  function notifyReq(c) {
+    const name = realName(c);
+    chime('in');
+    if (document.visibilityState === 'visible') { toast(`${name} wants to chat`, { icon: 'msg', ms: 4000, onClick: () => openRequests() }); return; }
+    if ('Notification' in window && Notification.permission === 'granted' && swReg && swReg.showNotification) {
+      swReg.showNotification('Hush', { body: `${name} sent you a chat request`, tag: 'rawaq-req', lang: 'en', dir: 'ltr', icon: 'icons/icon-192.png', data: { id: '' } }).catch(() => {});
+    }
+  }
+  function reqAccepted(id, who) {
+    const c = S.contacts[id];
+    if (!c) return;
+    delete c.req;
+    c.updated = Date.now();
+    saveContacts();
+    addNoteLine(id, who);
+    dial(id);
+    if (who === 'them') notify(c, 'Accepted your chat request');
+    renderRequests();
+    refreshReqUI(id);
+    updateTitle();
+  }
+  function refreshReqUI(id) {
+    renderList();
+    if (S.active === id) { renderComposer(); renderChatHead(true); renderBanner(); if (!profileEl.hidden) fillProfile(); }
+  }
+  function acceptReq(id) {
+    const c = S.contacts[id];
+    if (!c || c.req !== 'in') return;
+    const held = msgsOf(id).filter((m) => !m.me && !m.sys);
+    c.unread = held.length;
+    c.okp = true;
+    c.okAt = Date.now();
+    reqAccepted(id, 'me');
+    post(id, { t: 'req-ok', ts: c.okAt }).then((ok) => { if (ok && S.contacts[id]) { delete S.contacts[id].okp; saveContacts(); } });
+    held.slice(-20).forEach((m) => post(id, { t: 'ack', id: m.id }));
+  }
+  function declineReq(id) {
+    const c = S.contacts[id];
+    if (!c || c.req !== 'in') return;
+    queueReqFrame(id, 'req-no');
+    dropContact(id);
+  }
+  async function sendReq(id) {
+    const c = S.contacts[id];
+    if (!c || (c.req !== 'new' && c.req !== 'no')) return;
+    const btn = $('#btn-req-send');
+    btn.disabled = true;
+    const ok = await post(id, { t: 'req', ts: Date.now() });
+    btn.disabled = false;
+    if (!S.contacts[id]) return;
+    if (!ok) { toast('Couldn’t send the request. Check the ID and your connection.', { icon: 'alert', ms: 4000 }); return; }
+    c.req = 'out';
+    c.reqAt = Date.now();
+    c.updated = Date.now();
+    saveContacts();
+    sendAvatar(id);
+    pingPush(id);
+    refreshReqUI(id);
+    toast('Request sent', { icon: 'check' });
+  }
+  async function cancelReq(id) {
+    const c = S.contacts[id];
+    if (!c || c.req !== 'out') return;
+    const ok = await confirmBox('Cancel your chat request?', '', 'Cancel request');
+    if (!ok || !S.contacts[id] || S.contacts[id].req !== 'out') return;
+    queueReqFrame(id, 'req-cancel');
+    dropContact(id);
+    toast('Request cancelled', { icon: 'check' });
+  }
+  function dropContact(id) {
+    if (S.active === id) closeChat();
+    delete S.contacts[id];
+    delete S.msgs[id];
+    if (S.drafts) delete S.drafts[id];
+    dirty.delete(id);
+    store.del('m.' + id);
+    saveContacts();
+    renderList();
+    renderRequests();
+    updateTitle();
+  }
+  const reqQ = store.get('reqq', []) || [];
+  let reqQBusy = false;
+  function queueReqFrame(id, t) {
+    reqQ.push({ id, t, ts: Date.now() });
+    store.set('reqq', reqQ);
+    flushReqQ();
+  }
+  async function flushReqQ() {
+    if (reqQBusy || !reqQ.length || !mbReady()) return;
+    reqQBusy = true;
+    for (const it of reqQ.slice()) {
+      let ok = false;
+      try { ok = await mailboxSend(it.id, { t: it.t, ts: it.ts }); } catch (_) {}
+      if (ok || Date.now() - it.ts > 7 * 864e5) reqQ.splice(reqQ.indexOf(it), 1);
+    }
+    store.set('reqq', reqQ);
+    reqQBusy = false;
+  }
+  function addNoteLine(id, who) {
+    const c = S.contacts[id];
+    if (!c) return;
+    const m = { id: msgId(), me: who === 'me', ts: Date.now(), text: '', sys: 'req', st: 'read', seen: true, rr: true };
+    const list = msgsOf(id);
+    list.push(m);
+    trim(list);
+    saveMsgs(id);
+    c.last = { text: noteLabel(m, c).slice(0, 140), me: false, ts: m.ts };
+    saveContacts();
+    if (S.active === id) appendMessage(m);
+  }
+  function noteLabel(m, c) {
+    const name = realName(c || S.contacts[S.active]) || 'They';
+    return m.me ? `You accepted ${name}’s chat request` : `${name} accepted your chat request`;
+  }
+  function noteRow(m) {
+    const row = el('div', 'msg note-row');
+    row.dataset.id = m.id;
+    const t = el('span', 'note-line');
+    t.insertAdjacentHTML('beforeend', svg('ucheck'));
+    t.appendChild(document.createTextNode(noteLabel(m)));
+    row.appendChild(t);
+    return row;
+  }
+  function openRequests() {
+    renderRequests();
+    openModal('m-requests');
+  }
+  function renderReqCount() {
+    const n = Object.values(S.contacts).filter((c) => c.req === 'in' && !isBlocked(c.id)).length;
+    const cnt = $('#req-count');
+    cnt.hidden = !n;
+    cnt.textContent = n > 99 ? '99+' : String(n);
+    $('#btn-requests').classList.toggle('has', n > 0);
+    return n;
+  }
+  function renderRequests() {
+    renderReqCount();
+    const ids = Object.keys(S.contacts).filter((k) => S.contacts[k].req === 'in' && !isBlocked(k))
+      .sort((a, b) => (S.contacts[b].reqAt || 0) - (S.contacts[a].reqAt || 0));
+    const ul = $('#req-list');
+    ul.textContent = '';
+    $('#req-empty').hidden = ids.length > 0;
+    for (const id of ids) {
+      const c = S.contacts[id];
+      const li = el('li', 'req-item');
+      li.dataset.id = id;
+      const av = el('span', 'avatar sm');
+      setAvatar(av, c);
+      const who = el('span', 'req-who');
+      const top = el('span', 'req-top');
+      const nm = el('b', null, realName(c));
+      nm.dir = 'auto';
+      const vs = el('span', 'vslot');
+      setBadge(vs, id);
+      top.append(nm, vs);
+      const sub = el('small');
+      sub.append(el('span', 'mono', id), document.createTextNode(' · ' + listTime(c.reqAt || c.updated || Date.now())));
+      who.append(top, sub);
+      const no = el('button', 'req-act req-no');
+      no.type = 'button';
+      no.setAttribute('aria-label', 'Decline ' + realName(c));
+      no.innerHTML = svg('x');
+      const yes = el('button', 'req-act req-yes');
+      yes.type = 'button';
+      yes.setAttribute('aria-label', 'Accept ' + realName(c));
+      yes.innerHTML = svg('check');
+      const act = (fn, msg) => () => {
+        li.classList.add('leave');
+        setTimeout(() => { fn(id); if (msg) toast(msg, { icon: 'check' }); renderRequests(); }, 220);
+      };
+      yes.addEventListener('click', act(acceptReq, `You can now chat with ${realName(c)}`));
+      no.addEventListener('click', act(declineReq, ''));
+      li.append(av, who, no, yes);
+      ul.appendChild(li);
+    }
+  }
+
+  function receive(id, d, hold) {
     if (typeof d.id !== 'string' || d.id.length > 40) return;
     const text = cleanText(d.text).trim();
     const media = cleanMedia(d.media);
     if (!text && !media) return;
-    post(id, { t: 'ack', id: d.id });
+    if (!hold) post(id, { t: 'ack', id: d.id });
 
     const list = msgsOf(id);
     if (list.some((m) => m.id === d.id)) return;
@@ -960,6 +1187,7 @@
     list.push(m);
     trim(list);
     saveMsgs(id);
+    if (hold) return;
     setTyping(id, false);
 
     c.last = { text: mediaLabel(m).slice(0, 140), me: false, ts };
@@ -1056,6 +1284,7 @@
     const c = S.contacts[id];
     if (c && c.pinp && sendTo(id, { t: 'pin', id: c.pin || '', ts: c.pinAt || Date.now() })) { delete c.pinp; saveContacts(); }
     if (c && c.dmp && c.dm && sendTo(id, { t: 'dm', ttl: c.dm.ttl, ts: c.dm.at })) { delete c.dmp; saveContacts(); }
+    if (c && c.okp && sendTo(id, { t: 'req-ok', ts: c.okAt || Date.now() })) { delete c.okp; saveContacts(); }
   }
 
   const isEmoji = (s) => typeof s === 'string' && s.length > 0 && s.length <= 16 && !/[\s<>"'&]/.test(s) && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
@@ -1236,9 +1465,10 @@
 
   function drawList() {
     const ul = $('#list');
-    const all = Object.values(S.contacts);
+    const all = Object.values(S.contacts).filter((c) => c.req !== 'in');
     const q = S.query;
     renderNotifCard();
+    renderReqCount();
     const items = all
       .filter((c) => !q || nameOf(c).toLowerCase().includes(q) || c.id.toLowerCase().includes(q) ||
         (c.last && c.last.text.toLowerCase().includes(q)))
@@ -1304,6 +1534,7 @@
     const typing = S.typing.has(c.id);
     prev.classList.toggle('typing', typing);
     prev.textContent = isBlocked(c.id) ? 'Blocked'
+      : c.req && REQ_PREVIEW[c.req] ? REQ_PREVIEW[c.req]
       : typing ? 'typing…'
       : c.last ? (c.last.me ? 'You: ' : '') + c.last.text.replace(/\s+/g, ' ')
       : 'New chat';
@@ -1339,6 +1570,7 @@
   function openChat(id) {
     const c = S.contacts[id];
     if (!c) return;
+    if (c.req === 'in') { openRequests(); return; }
     if (S.active && S.active !== id) leaveChat();
     const was = S.active;
     S.active = id;
@@ -1428,6 +1660,7 @@
     let cls = '';
     const p = S.presence.get(id);
     if (isHidden(id)) text = '';
+    else if (c && c.req) text = c.req === 'out' ? 'Request sent' : c.req === 'no' ? 'Request declined' : '';
     else if (S.typing.has(id)) { text = 'typing…'; cls = 'typing'; }
     else if (p === 'online') { text = 'Active now'; cls = 'on'; }
     else if (S.net !== 'online') text = S.net === 'offline' ? 'No internet' : 'Connecting…';
@@ -1618,6 +1851,7 @@
   function bubbleFor(m, cont) {
     if (m.sys === 'call') return callRow(m);
     if (m.sys === 'dm') return dmRow(m);
+    if (m.sys === 'req') return noteRow(m);
     if (m.del) return delRow(m, cont);
     const row = el('div', 'msg ' + (m.me ? 'me' : 'them') + (cont ? ' cont' : ''));
     row.dataset.id = m.id;
@@ -2844,6 +3078,7 @@
   function mediaLabel(m) {
     if (m.sys === 'call') return (m.call && m.call.v ? '📹 ' : '📞 ') + callLabel(m);
     if (m.sys === 'dm') return dmLabel(m);
+    if (m.sys === 'req') return noteLabel(m);
     if (m.del) return m.me ? 'You unsent a message' : 'Message deleted';
     if (!m.media) return m.text;
     const md = m.media;
@@ -3838,13 +4073,31 @@
 
   function renderComposer() {
     const id = S.active;
-    const blocked = false;
-    $('#composer').hidden = blocked;
-    $('#blocked-bar').hidden = !blocked;
-    if (blocked) {
-      $('#blocked-text').textContent = `You blocked ${nameOf(S.contacts[id]) || id}`;
-      cancelReply();
-    }
+    const c = id && S.contacts[id];
+    const r = c && pendingOut(c) ? c.req : '';
+    $('#composer').hidden = !!r;
+    $('#blocked-bar').hidden = true;
+    const bar = $('#req-bar');
+    bar.hidden = !r;
+    bar.dataset.state = r;
+    $('#btn-voice').classList.toggle('locked', !!r);
+    $('#btn-video').classList.toggle('locked', !!r);
+    $('#btn-dm').hidden = !!r;
+    if (!r) return;
+    cancelReply();
+    closeEmoji();
+    const who = realName(c);
+    const T = {
+      new: ['Send a chat request', `Hush keeps chats private. ${who} needs to accept before you can message or call.`, 'Request to Chat'],
+      out: ['Request sent', `You can chat once ${who} accepts.`, ''],
+      no: ['Request declined', `${who} declined your chat request.`, 'Request again'],
+    }[r];
+    $('#req-title').textContent = T[0];
+    $('#req-sub').textContent = T[1];
+    const send = $('#btn-req-send');
+    send.hidden = !T[2];
+    send.textContent = T[2];
+    $('#btn-req-cancel').hidden = r !== 'out';
   }
 
   function renderBlocked() {
@@ -3979,7 +4232,8 @@
     $('#pf-id').textContent = id;
     renderDm();
     $('#pf-id').closest('.pf-row').hidden = isHidden(id);
-    $('#pf-safety').hidden = isHidden(id);
+    $('#pf-safety').hidden = isHidden(id) || !!c.req;
+    $('#pf-dm').hidden = isHidden(id) || !!c.req;
     $('#pf-copy').hidden = isHidden(id);
     renderShield();
     $('#pf-verified').hidden = !isVerified(id);
@@ -4578,6 +4832,7 @@
   async function startCall(video) {
     const id = S.active;
     if (!id) return;
+    if (S.contacts[id] && S.contacts[id].req) { toast('You can call once your request is accepted', { icon: 'lock' }); return; }
     if (isHidden(id)) { toast(NOT_FOUND, { icon: 'alert' }); return; }
     if (call) { toast('You’re already in a call', { icon: 'alert' }); return; }
     if (keyChange.has(id)) { toast('Verify their security code first', { icon: 'alert' }); return; }
@@ -5167,7 +5422,13 @@
     if (!id) return 'Enter your friend’s ID';
     if (!isValidId(id)) return `That ID isn’t valid. It’s ${ID_LEN} letters and numbers.`;
     if (id === S.me.id) return 'That’s your own ID';
-    ensureContact(id);
+    const ex = S.contacts[id];
+    if (ex && ex.req === 'in') { acceptReq(id); openChat(id); return null; }
+    if (!ex) {
+      S.contacts[id] = { id, name: '', unread: 0, last: null, updated: Date.now(), seen: 0, req: 'new' };
+      saveContacts();
+      renderList();
+    }
     openChat(id);
     return null;
   }
@@ -5268,6 +5529,9 @@
     $('#pf-safety').addEventListener('click', () => { if (S.active) openSafety(S.active); });
     $('#pf-dm').addEventListener('click', openDm);
     $('#btn-dm').addEventListener('click', () => { closeModal(true); openDm(); });
+    $('#btn-requests').addEventListener('click', openRequests);
+    $('#btn-req-send').addEventListener('click', () => { if (S.active) sendReq(S.active); });
+    $('#btn-req-cancel').addEventListener('click', () => { if (S.active) cancelReq(S.active); });
     $('#sf-verify').addEventListener('click', () => {
       const id = safetyFor;
       if (!id) return;
@@ -5536,6 +5800,7 @@
       if (!c) return;
       const ok = await confirmBox('Delete this chat?', '', 'Delete');
       if (!ok) return;
+      if (c.req === 'out') queueReqFrame(id, 'req-cancel');
       closeChat();
       delete S.contacts[id];
       delete S.msgs[id];

@@ -21,11 +21,14 @@ try {
   await h.startChat(O, idA);
   await h.sendText(O, 'من النسخة القديمة');
   try {
-    await until(() => A.page.locator(`#list [data-id="${idO}"]`).count(), 40000, 'A sees old client');
+    await until(() => A.page.locator('#req-count:not([hidden])').count(), 40000, 'A gets a chat request from the old client');
   } catch (e) {
     console.log(h.servers.fb.log.map((l) => `${l.method} ${l.path} ${l.body.slice(0, 80)}`).join('\n'));
     throw e;
   }
+  assert((await A.page.locator(`#list [data-id="${idO}"]`).count()) === 0, 'a message from an old version arrives as a chat request, not in Messages');
+  await h.acceptRequest(A, idO);
+  await until(() => A.page.locator(`#list [data-id="${idO}"]`).count(), 10000, 'A sees old client after accepting');
   await h.openChat(A, idO);
   await until(async () => (await A.page.locator('#messages .msg.them .text').last().textContent()).includes('من النسخة القديمة'), 30000, 'A gets old client msg');
   assert(true, 'old client to new client works');

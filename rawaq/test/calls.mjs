@@ -52,6 +52,10 @@ try {
   await until(() => B.page.locator('#messages .sys-row').count(), 5000, 'call log row');
   const logB = await B.page.locator('#messages .sys-row').last().textContent();
   assert(/Voice call · \d+:\d\d/.test(logB), 'call is logged in the chat: ' + logB.trim());
+  const icon = (c, sel) => c.page.locator(sel).last().evaluate((p) => getComputedStyle(p.querySelector('.i')).color);
+  const GREEN = 'rgb(59, 209, 111)';
+  const RED = 'rgb(255, 69, 58)';
+  assert((await icon(B, '#messages .call-pill')) === GREEN, 'an answered call has a green phone icon');
 
   await A.page.click('#btn-video');
   await until(() => B.page.locator('#call[data-state="incoming"]').count(), 15000, 'B gets video call');
@@ -68,6 +72,18 @@ try {
   await A.page.click('#call-end');
   await until(() => B.page.locator('#messages .sys-row.missed').count(), 10000, 'missed call row');
   assert(true, 'a call hung up before answering shows as missed');
+  const grey = await icon(A, '#messages .call-pill');
+  assert(grey !== GREEN && grey !== RED, 'a call nobody answered keeps the normal grey icon (' + grey + ')');
+
+  await sleep(1500);
+  await A.page.click('#btn-voice');
+  await until(() => B.page.locator('#call[data-state="incoming"]').count(), 15000, 'B rings for decline');
+  await B.page.click('#call-decline');
+  await until(async () => ((await A.page.locator('#messages .call-pill').last().textContent()) || '').includes('Declined'), 15000, 'A sees declined');
+  assert((await icon(A, '#messages .call-pill')) === RED, 'when they decline, the caller sees a red phone icon');
+  await until(async () => ((await B.page.locator('#messages .call-pill').last().textContent()) || '').includes('You declined'), 10000, 'B sees you declined');
+  assert((await icon(B, '#messages .call-pill')) === RED, 'and the one who declined sees it red too');
+  await A.page.screenshot({ path: SHOTS + '/call-colors.png' });
 
   await sleep(1500);
   await A.page.evaluate(() => {

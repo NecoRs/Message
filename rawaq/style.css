@@ -2122,3 +2122,6 @@ html.away .vo-canvas, html.away .vo-video { visibility: hidden; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .privacy { background: var(--bg); }
 }
+
+.call-pill.answered > .i { color: var(--online, #3BD16F); }
+.call-pill.declined > .i { color: var(--danger, #FF453A); }

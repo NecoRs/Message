@@ -4794,7 +4794,9 @@
   function callRow(m) {
     const row = el('div', 'msg sys-row' + (m.call && m.call.x ? ' missed' : ''));
     row.dataset.id = m.id;
-    const pill = el('button', 'call-pill');
+    const k = m.call || {};
+    const res = k.x ? '' : (k.a || k.d) ? ' answered' : (k.w === 'declined' || k.w === 'declined-me') ? ' declined' : '';
+    const pill = el('button', 'call-pill' + res);
     pill.type = 'button';
     pill.dataset.recall = m.call && m.call.v ? 'video' : 'voice';
     pill.setAttribute('aria-label', callLabel(m) + ', tap to call back');

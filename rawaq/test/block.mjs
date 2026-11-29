@@ -33,7 +33,15 @@ try {
   await h.sendText(B, 'وينك؟');
   await until(() => B.page.locator('#messages .msg.me.err').count(), 5000, 'B error');
   assert(true, 'the blocked person gets the red error when sending');
+  await sleep(700);
   await B.page.screenshot({ path: SHOTS + '/blocked-B.png' });
+  const mid = await B.page.evaluate(() => {
+    const c = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+    return Math.abs(c(document.querySelector('#c-name')) - c(document.querySelector('#c-avatar')));
+  });
+  assert(mid < 3, `"User not found" is vertically centred next to the photo (off by ${mid.toFixed(1)}px)`);
+  const tickShown = await B.page.locator('#messages .msg.me.err .bubble .tick').last().evaluate((t) => getComputedStyle(t).display !== 'none').catch(() => false);
+  assert(!tickShown, 'no error icon is drawn on top of the failed message text');
 
   await A.page.click('#btn-chat-menu');
   await A.page.click('#btn-block');

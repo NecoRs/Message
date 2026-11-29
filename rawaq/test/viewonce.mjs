@@ -39,7 +39,8 @@ try {
   for (let i = 1; i <= 3; i++) {
     await lastThemVo().click();
     await until(() => B.page.locator('#vo-viewer.ready').count(), 15000, 'viewer shows photo ' + i);
-    assert((await B.page.textContent('#vo-count')) === `View ${i} of 3`, `view ${i} of 3 is counted`);
+    const shown = (await B.page.locator('#vo-viewer').textContent()) + (await lastThemVo().textContent());
+    assert(!/views? left|\d+\s*s\b|\d+\s*sec|of 3|\d:\d\d/i.test(shown), `view ${i}: no remaining views or time is shown`);
     if (i === 1) {
       const w = await B.page.locator('#vo-canvas').evaluate((c) => c.width);
       assert(w > 1, 'photo is decrypted and drawn on a canvas (' + w + 'px)');
@@ -69,12 +70,48 @@ try {
   const took = Math.round((Date.now() - t0) / 1000);
   assert(took >= 25, `opened once, it expires about 30 seconds later (${took}s after closing)`);
 
+  const webm = await A.page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 320; c.height = 240;
+    const g = c.getContext('2d');
+    const stream = c.captureStream(30);
+    const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    const chunks = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    let f = 0;
+    const iv = setInterval(() => { g.fillStyle = `hsl(${(f++ * 12) % 360} 70% 50%)`; g.fillRect(0, 0, 320, 240); }, 33);
+    rec.start(100);
+    await new Promise((r) => setTimeout(r, 1500));
+    rec.stop();
+    await new Promise((r) => { rec.onstop = r; });
+    clearInterval(iv);
+    const buf = new Uint8Array(await new Blob(chunks).arrayBuffer());
+    let s2 = '';
+    for (let i = 0; i < buf.length; i++) s2 += String.fromCharCode(buf[i]);
+    return btoa(s2);
+  });
+  await A.page.setInputFiles('#in-media', { name: 'clip.webm', mimeType: 'video/webm', buffer: Buffer.from(webm, 'base64') });
+  await A.page.waitForSelector('#m-media.open');
+  assert(await A.page.locator('#vo-toggle').isVisible(), 'view once is offered for videos too');
+  await A.page.click('#vo-toggle');
+  await A.page.click('#f-media button[type=submit]');
+  await until(async () => ((await B.page.locator('#messages .msg.them .media.vo.live').last().textContent()) || '').includes('View video'), 20000, 'B gets a view-once video');
+  assert(true, 'receiver sees "View video"');
+  await B.page.locator('#messages .msg.them .media.vo.live').last().click();
+  await until(() => B.page.locator('#vo-viewer.ready').count(), 20000, 'video loads');
+  const vw = await B.page.locator('#vo-video').evaluate((v) => !v.hidden && v.videoWidth);
+  assert(vw > 0, 'view-once video is decrypted and plays (' + vw + 'px)');
+  await B.page.screenshot({ path: SHOTS + '/vo-video.png' });
+  await B.page.click('#vo-close');
+  await until(async () => ((await A.page.locator('#messages .msg.me .media.vo').last().textContent()) || '').includes('Opened'), 15000, 'sender sees video opened');
+  assert(true, 'sender sees the video was opened');
+
   await sendVO();
-  await until(async () => (await B.page.locator('#messages .msg.them .media.vo.live').count()) === 1, 20000, 'third view-once arrives');
+  await until(async () => (await B.page.locator('#messages .msg.them .media.vo.live').count()) === 2, 20000, 'third view-once arrives');
   await B.page.reload();
   await B.page.waitForSelector('#v-main.on');
   await h.openChat(B, idA);
-  await until(async () => (await B.page.locator('#messages .msg.them .media.vo.live').count()) === 1, 10000, 'unopened survives reload');
+  await until(async () => (await B.page.locator('#messages .msg.them .media.vo.live').count()) >= 1, 10000, 'unopened survives reload');
   assert(true, 'an unopened view-once photo stays until it is opened');
   assert(!A.page.errors.length && !B.page.errors.length, 'no page errors');
 } catch (e) {

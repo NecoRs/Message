@@ -50,6 +50,7 @@
     msg: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l.9-4.4A8 8 0 1 1 20 12Z"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>',
+    ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
     reply: '<path d="M10 8 5 12l5 4"/><path d="M5 12h9a5 5 0 0 1 5 5v1"/>',
     more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
     cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5Z"/>',
@@ -58,6 +59,7 @@
     image: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4.5 17.5 5-5 4 4 2.5-2.5 3.5 3.5"/>',
     file: '<path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/>',
     download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+    timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 1.6M9.5 3h5"/>',
     pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
     edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
     forward: '<path d="m14 8 5 4-5 4"/><path d="M19 12h-9a5 5 0 0 0-5 5v1"/>',
@@ -923,6 +925,7 @@
       case 'react': onReact(id, d); break;
       case 'edit': onEdit(id, d); break;
       case 'vo': onVoSignal(id, d); break;
+      case 'dm': onDmSignal(id, d, sentAt); break;
       case 'call': case 'call-ok': case 'call-no': case 'call-end': case 'call-fp': case 'call-st':
         if (sentAt === undefined) onCallSignal(id, d);
         break;
@@ -949,6 +952,7 @@
     if (media) m.media = media;
     if (d.fw) m.fw = true;
     if (Number.isFinite(d.ed) && d.ed > 0) m.ed = d.ed;
+    if (DM_TTLS.includes(d.ttl) && d.ttl) { m.ttl = d.ttl; m.exp = ts + d.ttl; }
     const re = d.re;
     if (re && typeof re === 'object' && typeof re.id === 'string' && re.id.length <= 40 && typeof re.text === 'string') {
       m.re = { id: re.id, text: cleanText(re.text).slice(0, 160), me: re.by === 'r' };
@@ -965,7 +969,7 @@
       flushReceipts(id);
     } else {
       c.unread = (c.unread || 0) + 1;
-      notify(c, mediaLabel(m));
+      notify(c, mediaLabel(m), m.id);
     }
     chime('in');
     saveContacts();
@@ -983,7 +987,7 @@
       if (m.me && want.has(m.id) && RANK[status] > RANK[m.st]) {
         m.st = status;
         changed = true;
-        if (m.media && m.media.vo && m.media.parts) m.media = { kind: 'image', vo: 1, w: m.media.w, h: m.media.h };
+        if (m.media && m.media.vo && m.media.parts) m.media = { kind: m.media.kind, vo: 1, w: m.media.w, h: m.media.h };
         if (S.active === id) updateTick(m);
       }
     }
@@ -1036,6 +1040,7 @@
     if (m.re) o.re = { id: m.re.id, text: String(m.re.text || '').slice(0, 300), by: m.re.me ? 's' : 'r' };
     if (m.fw) o.fw = 1;
     if (m.ed) o.ed = m.ed;
+    if (m.ttl) o.ttl = m.ttl;
     if (m.media) o.media = Object.assign({}, m.media);
     return o;
   }
@@ -1050,6 +1055,7 @@
     if (changed) saveMsgs(id);
     const c = S.contacts[id];
     if (c && c.pinp && sendTo(id, { t: 'pin', id: c.pin || '', ts: c.pinAt || Date.now() })) { delete c.pinp; saveContacts(); }
+    if (c && c.dmp && c.dm && sendTo(id, { t: 'dm', ttl: c.dm.ttl, ts: c.dm.at })) { delete c.dmp; saveContacts(); }
   }
 
   const isEmoji = (s) => typeof s === 'string' && s.length > 0 && s.length <= 16 && !/[\s<>"'&]/.test(s) && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
@@ -1061,7 +1067,7 @@
   function onReact(id, d) {
     if (typeof d.id !== 'string') return;
     const m = findMsg(id, d.id);
-    if (!m) return;
+    if (!m || m.del) return;
     const e = isEmoji(d.e) ? d.e : '';
     m.rx = m.rx || {};
     if (e) m.rx.them = e; else delete m.rx.them;
@@ -1075,7 +1081,7 @@
 
   function react(m, e) {
     const id = S.active;
-    if (!id) return;
+    if (!id || !m || m.del) return;
     m.rx = m.rx || {};
     const next = m.rx.me === e ? '' : e;
     if (next) m.rx.me = next; else delete m.rx.me;
@@ -1110,6 +1116,7 @@
     if (!id) return;
     const c = ensureContact(id);
     const m = { id: msgId(), me: true, text, ts: Date.now(), st: isHidden(id) ? 'error' : 'pending' };
+    stampTtl(id, m);
     if (re) m.re = re;
     const list = msgsOf(id);
     list.push(m);
@@ -1353,6 +1360,7 @@
     $('#typing').classList.toggle('show', S.typing.has(id));
     renderBanner();
     renderPin();
+    renderDm();
     markSeen(id);
     renderList();
     if (!isOpen(id)) dial(id);
@@ -1592,8 +1600,25 @@
     if (at < text.length) p.appendChild(document.createTextNode(text.slice(at)));
   }
 
+  function delRow(m, cont) {
+    const row = el('div', 'msg deleted ' + (m.me ? 'me' : 'them') + (cont ? ' cont' : ''));
+    row.dataset.id = m.id;
+    if (!m.me) {
+      const mini = el('span', 'avatar mini-av');
+      setAvatar(mini, S.contacts[S.active]);
+      row.appendChild(mini);
+    }
+    const b = el('div', 'bubble del-bubble');
+    b.insertAdjacentHTML('beforeend', svg('ban'));
+    b.appendChild(el('span', null, m.me ? 'You unsent a message.' : 'Message deleted by sender.'));
+    row.appendChild(b);
+    return row;
+  }
+
   function bubbleFor(m, cont) {
     if (m.sys === 'call') return callRow(m);
+    if (m.sys === 'dm') return dmRow(m);
+    if (m.del) return delRow(m, cont);
     const row = el('div', 'msg ' + (m.me ? 'me' : 'them') + (cont ? ' cont' : ''));
     row.dataset.id = m.id;
     if (!m.me) {
@@ -1783,8 +1808,10 @@
   if ('ResizeObserver' in window) {
     let roRaf = 0;
     new ResizeObserver(() => {
-      if (roRaf || !stick || !S.active) return;
-      roRaf = requestAnimationFrame(() => { roRaf = 0; if (stick && S.active) scrollToBottom(false); });
+      if (!stick || !S.active) return;
+      scroller.scrollTop = scroller.scrollHeight;
+      if (roRaf) return;
+      roRaf = requestAnimationFrame(() => { roRaf = 0; if (stick && S.active) scroller.scrollTop = scroller.scrollHeight; });
     }).observe(scroller);
   }
   $('#jump').addEventListener('click', () => { scrollToBottom(true); hideJump(); });
@@ -1851,7 +1878,7 @@
   }
 
   function startReply(m) {
-    if (!S.active) return;
+    if (!S.active || !m || m.del) return;
     S.reply = { id: m.id, text: mediaLabel(m).slice(0, 160), me: m.me };
     $('#reply-name').textContent = m.me ? 'Replying to yourself' : `Replying to ${nameOf(S.contacts[S.active])}`;
     $('#reply-text').textContent = mediaLabel(m).replace(/\s+/g, ' ');
@@ -1907,7 +1934,7 @@
   function onEdit(id, d) {
     if (typeof d.id !== 'string' || !Number.isFinite(d.ts)) return;
     const m = findMsg(id, d.id);
-    if (!m || m.me) return;
+    if (!m || m.me || m.del) return;
     if (d.ts <= (m.ed || 0)) return;
     const text = cleanText(d.text).trim();
     if (!text && !m.media) return;
@@ -2026,6 +2053,7 @@
       const c = S.contacts[cid];
       if (!c) continue;
       const m = { id: msgId(), me: true, text: src.text || '', ts: Date.now(), st: isHidden(cid) ? 'error' : 'pending', fw: true };
+      stampTtl(cid, m);
       if (src.media) m.media = Object.assign({}, src.media);
       const list = msgsOf(cid);
       list.push(m);
@@ -2233,18 +2261,57 @@
     renderList();
   }
 
+  function tombstone(m, cid) {
+    const list = msgsOf(cid);
+    const i = list.indexOf(m);
+    if (i < 0) return null;
+    const t = { id: m.id, me: !!m.me, ts: m.ts, text: '', del: 1, st: m.st, seen: true, rr: true };
+    if (!m.me) unnotify(cid, m.id);
+    if (m.exp) { t.exp = m.exp; t.ttl = m.ttl; }
+    list[i] = t;
+    saveMsgs(cid);
+    const c = S.contacts[cid];
+    if (c) {
+      if (!m.me && !m.seen && c.unread) c.unread--;
+      if (c.pin === m.id) c.pin = '';
+      const last = list[list.length - 1];
+      c.last = last ? { text: mediaLabel(last).slice(0, 140), me: last.me, ts: last.ts } : null;
+      saveContacts();
+      updateTitle();
+    }
+    if (S.reply && S.reply.id === m.id) cancelReply();
+    if (playing && playing.id === m.id) stopVoice();
+    const up = uploads.get(m.id);
+    if (up) {
+      if (up.xhr) up.xhr.abort();
+      if (up.preview) setTimeout(() => URL.revokeObjectURL(up.preview), 1000);
+      uploads.delete(m.id);
+    }
+    if (S.active === cid) {
+      refreshRow(t);
+      const row = box.querySelector(`.msg[data-id="${CSS.escape(t.id)}"]`);
+      if (row) row.classList.add('del-in');
+      renderPin();
+    }
+    renderList();
+    return t;
+  }
+
   const unsendQ = store.get('unsend', {}) || {};
   const saveUnsendQ = () => store.set('unsend', unsendQ);
 
+  const UNSEND_WINDOW = 10 * 60 * 1000;
+  const canUnsend = (m) => !!(m && m.me && !m.sys && !m.del && !isBlocked(S.active) && (m.st !== 'read' || Date.now() - m.ts <= UNSEND_WINDOW));
+
   function unsendMsg(m) {
     const cid = S.active;
-    if (!cid || !m.me || m.st === 'read') return;
-    const delivered = m.st === 'delivered' || m.st === 'sent';
-    deleteMsg(m, cid);
-    if (!delivered) { toast('Unsent for everyone', { icon: 'check' }); return; }
+    if (!cid || !canUnsend(m)) return;
+    const delivered = m.st === 'delivered' || m.st === 'sent' || m.st === 'read';
+    if (!delivered) { deleteMsg(m, cid); toast('Unsent for everyone', { icon: 'check' }); return; }
+    tombstone(m, cid);
     const copy = Object.assign({}, m);
     delete copy.rxp;
-    (unsendQ[cid] = unsendQ[cid] || []).push({ id: m.id, m: copy });
+    (unsendQ[cid] = unsendQ[cid] || []).push({ id: m.id, m: copy, at: Date.now() });
     saveUnsendQ();
     flushUnsend(cid);
     toast('Unsent for everyone', { icon: 'check' });
@@ -2253,7 +2320,11 @@
   function flushUnsend(cid) {
     const q = unsendQ[cid];
     if (!q || !q.length) return;
-    for (const item of q) post(cid, { t: 'unsend', id: item.id });
+    for (const item of q) {
+      if (!item.at) item.at = Date.now();
+      post(cid, { t: 'unsend', id: item.id, at: item.at });
+    }
+    saveUnsendQ();
   }
 
   function onUnsend(cid, d) {
@@ -2261,8 +2332,13 @@
     const m = findMsg(cid, d.id);
     if (!m) { post(cid, { t: 'unsent', id: d.id }); return; }
     if (m.me) return;
-    if (m.seen) { post(cid, { t: 'unsend-no', id: d.id }); return; }
-    deleteMsg(m, cid);
+    if (m.del) { post(cid, { t: 'unsent', id: d.id }); return; }
+    const now = Date.now();
+    const at = Number.isFinite(d.at) && d.at >= m.ts - 60000 && d.at <= now + 60000 ? d.at : now;
+    if (m.seen && at - m.ts > UNSEND_WINDOW + 60000) { post(cid, { t: 'unsend-no', id: d.id }); return; }
+    if (voOpen && voOpen.m === m) closeVO();
+    if (m.media && m.media.vo && Array.isArray(m.media.parts)) deleteBlobs(m.media.parts);
+    tombstone(m, cid);
     post(cid, { t: 'unsent', id: d.id });
   }
 
@@ -2276,13 +2352,17 @@
     saveUnsendQ();
     if (d.t !== 'unsend-no' || !item.m) return;
     const list = msgsOf(cid);
-    if (list.some((x) => x.id === item.id)) return;
+    const j = list.findIndex((x) => x.id === item.id);
+    if (j >= 0 && !list[j].del) return;
     item.m.st = 'read';
-    const at = list.findIndex((x) => x.ts > item.m.ts);
-    if (at < 0) list.push(item.m); else list.splice(at, 0, item.m);
+    if (j >= 0) list[j] = item.m;
+    else {
+      const at = list.findIndex((x) => x.ts > item.m.ts);
+      if (at < 0) list.push(item.m); else list.splice(at, 0, item.m);
+    }
     saveMsgs(cid);
     if (S.active === cid) renderMessages(null, true);
-    toast('Can’t unsend, it was already seen', { icon: 'alert', ms: 3500 });
+    toast('Couldn’t unsend: more than 10 minutes after it was seen', { icon: 'alert', ms: 3500 });
   }
 
   const ctx = $('#ctx');
@@ -2316,6 +2396,7 @@
     plusB.innerHTML = svg('plus');
     plusB.addEventListener('click', () => { const msg = ctxMsg; closeCtx(); if (msg) openEmoji('react', msg); });
     rr.appendChild(plusB);
+    $$('[data-act]', ctxCard).forEach((b) => { b.hidden = false; });
     $('[data-act="copy"]', ctxCard).hidden = !m.text;
     const isVo = !!(m.media && m.media.vo);
     const ready = !isVo && (!m.media || m.media.v || m.media.url);
@@ -2325,7 +2406,9 @@
     const pinned = (S.contacts[S.active] || {}).pin === m.id;
     $('#ctx-pin-label').textContent = pinned ? 'Unpin' : 'Pin';
     $('#ctx-star-label').textContent = m.star ? 'Unstar' : 'Star';
-    $('[data-act="unsend"]', ctxCard).hidden = !(m.me && m.st !== 'read' && !isBlocked(S.active));
+    $('[data-act="unsend"]', ctxCard).hidden = !canUnsend(m);
+    rr.hidden = !!m.del;
+    if (m.del) $$('[data-act]', ctxCard).forEach((b) => { b.hidden = b.dataset.act !== 'delete'; });
     ctx.hidden = false;
     row.classList.add('held');
 
@@ -2383,8 +2466,8 @@
     else if (act.dataset.act === 'pin') setPin(S.active, (S.contacts[S.active] || {}).pin === m.id ? '' : m.id);
     else if (act.dataset.act === 'star') toggleStar(m);
     else if (act.dataset.act === 'unsend') {
-      if (m.st === 'read') { toast('Already seen', { icon: 'alert' }); return; }
-      const ok = await confirmBox('Unsend for everyone?', '', 'Unsend');
+      if (!canUnsend(m)) { toast('Seen messages can only be unsent within 10 minutes', { icon: 'alert', ms: 3500 }); return; }
+      const ok = await confirmBox('Unsend for everyone?', m.st === 'read' ? 'They’ve seen it, but it will be removed from their chat too.' : '', 'Unsend');
       if (ok) unsendMsg(m);
     }
     else if (act.dataset.act === 'delete') {
@@ -2744,7 +2827,7 @@
       if (name) md.name = name;
       if (typeof x.th === 'string' && x.th.length <= 6000 && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(x.th)) md.th = x.th;
       if (typeof x.pk === 'string' && /^[0-9]{8,96}$/.test(x.pk)) md.pk = x.pk;
-      if (x.vo === 1 && kind === 'image') { md.vo = 1; delete md.th; }
+      if (x.vo === 1 && (kind === 'image' || kind === 'video')) { md.vo = 1; delete md.th; }
       if (kind !== 'file' && !SAFE_INLINE.test(md.mime)) md.kind = 'file';
       return md;
     }
@@ -2760,6 +2843,8 @@
 
   function mediaLabel(m) {
     if (m.sys === 'call') return (m.call && m.call.v ? '📹 ' : '📞 ') + callLabel(m);
+    if (m.sys === 'dm') return dmLabel(m);
+    if (m.del) return m.me ? 'You unsent a message' : 'Message deleted';
     if (!m.media) return m.text;
     const md = m.media;
     const label = md.kind === 'video' ? '🎥 Video'
@@ -2872,13 +2957,15 @@
 
   const VO_VIEWS = 3;
   const VO_WINDOW = 30000;
+  const voWindow = (md) => (md && md.kind === 'video' ? Math.max(VO_WINDOW, Math.round((md.dur || 0) * 1000) + 10000) : VO_WINDOW);
   function voNode(m) {
     const md = m.media;
     const up = uploads.get(m.id);
     const fig = el('div', 'media vo');
     const ring = el('span', 'vo-ring', '1');
     const label = el('span', 'vo-label');
-    let title = 'Photo';
+    const noun = md.kind === 'video' ? 'Video' : 'Photo';
+    let title = noun;
     let sub = '';
     let live = false;
     if (m.me) {
@@ -2891,16 +2978,12 @@
       fig.classList.add('dead');
     } else {
       live = true;
-      title = 'View photo';
-      const st = m.vo;
-      if (st && st.n) {
-        const left = Math.max(0, Math.ceil((st.at + VO_WINDOW - Date.now()) / 1000));
-        sub = `${VO_VIEWS - st.n} ${VO_VIEWS - st.n === 1 ? 'view' : 'views'} left · ${left}s`;
-      } else sub = 'View once';
+      title = 'View ' + noun.toLowerCase();
+      sub = 'View once';
       fig.dataset.vo = '1';
       fig.setAttribute('role', 'button');
       fig.tabIndex = 0;
-      fig.setAttribute('aria-label', 'View once photo');
+      fig.setAttribute('aria-label', 'View once ' + noun.toLowerCase());
     }
     fig.classList.toggle('live', live);
     label.appendChild(document.createTextNode(title));
@@ -3170,7 +3253,7 @@
     pendingFile = Object.assign({ kind, chat: id, name: cleanFileName(file.name), mime, preview: kind === 'file' ? null : URL.createObjectURL(prep.blob) }, prep);
 
     const vt = $('#vo-toggle');
-    vt.hidden = kind !== 'image' || !storageReady();
+    vt.hidden = (kind !== 'image' && kind !== 'video') || !storageReady();
     vt.setAttribute('aria-pressed', 'false');
     $('#vo-sub').textContent = 'Off · stays in the chat';
     const pv = $('#media-preview');
@@ -3216,9 +3299,10 @@
     const c = ensureContact(id);
     const media = { kind: pf.kind, w: pf.w || 0, h: pf.h || 0, dur: Math.round(pf.dur || 0), mime: pf.mime, size: pf.blob.size };
     if (pf.name && pf.kind === 'file') media.name = pf.name;
-    if (pf.vo && pf.kind === 'image') { media.vo = 1; caption = ''; } else if (pf.th) media.th = pf.th;
+    if (pf.vo && (pf.kind === 'image' || pf.kind === 'video')) { media.vo = 1; caption = ''; } else if (pf.th) media.th = pf.th;
     if (pf.pk) media.pk = pf.pk;
     const m = { id: msgId(), me: true, text: cleanText(caption).trim(), ts: Date.now(), st: 'uploading', media };
+    stampTtl(id, m);
     if (S.reply && S.active === id) { m.re = S.reply; cancelReply(); }
     if (extra) Object.assign(m, extra);
     uploads.set(m.id, { blob: pf.blob, preview: pf.preview, kind: pf.kind, pct: 0 });
@@ -3361,8 +3445,10 @@
     const md = m.media;
     if (!cid || !md || !md.vo || md.gone || m.me || voOpen) return;
     const now = Date.now();
+    const win = voWindow(md);
     const st = m.vo || { n: 0, at: 0 };
-    if ((st.at && now - st.at >= VO_WINDOW) || st.n >= VO_VIEWS) { expireVO(cid, m); return; }
+    if ((st.at && now - st.at >= win) || st.n >= VO_VIEWS) { expireVO(cid, m); return; }
+    st.w = win;
     st.n += 1;
     if (!st.at) st.at = now;
     m.vo = st;
@@ -3371,23 +3457,27 @@
     post(cid, { t: 'vo', id: m.id, n: st.n });
     const viewer = $('#vo-viewer');
     const cv = $('#vo-canvas');
-    const run = { m, cid, raf: 0, timer: 0 };
+    const vid = $('#vo-video');
+    const run = { m, cid, raf: 0, timer: 0, url: '' };
     voOpen = run;
-    $('#vo-count').textContent = `View ${st.n} of ${VO_VIEWS}`;
+    const isVideo = md.kind === 'video';
+    cv.hidden = isVideo;
+    vid.hidden = !isVideo;
+    $('#vo-note').textContent = isVideo ? 'View once video' : 'View once photo';
     viewer.hidden = false;
-    const bar = $('#vo-progress');
-    const tick = () => {
-      if (voOpen !== run) return;
-      const left = Math.max(0, (st.at + VO_WINDOW - Date.now()) / VO_WINDOW);
-      bar.style.setProperty('--left', left.toFixed(4));
-      run.raf = requestAnimationFrame(tick);
-    };
-    tick();
-    run.timer = setTimeout(() => { if (voOpen === run) closeVO(); }, Math.max(0, st.at + VO_WINDOW - Date.now()));
+    run.timer = setTimeout(() => { if (voOpen === run) closeVO(); }, Math.max(0, st.at + win - Date.now()));
     try {
       const chunks = await fetchParts(md);
       if (voOpen !== run) return;
-      const url = URL.createObjectURL(new Blob(chunks, { type: SAFE_INLINE.test(md.mime) ? md.mime : 'image/jpeg' }));
+      const url = URL.createObjectURL(new Blob(chunks, { type: SAFE_INLINE.test(md.mime) ? md.mime : isVideo ? 'video/mp4' : 'image/jpeg' }));
+      if (isVideo) {
+        run.url = url;
+        vid.onloadeddata = () => { if (voOpen === run) viewer.classList.add('ready'); };
+        vid.onerror = () => { if (voOpen === run) { toast('Couldn’t play the video', { icon: 'alert' }); closeVO(); } };
+        vid.src = url;
+        vid.play().catch(() => {});
+        return;
+      }
       const img = new Image();
       img.onload = () => {
         URL.revokeObjectURL(url);
@@ -3411,6 +3501,11 @@
     voOpen = null;
     clearTimeout(run.timer);
     cancelAnimationFrame(run.raf);
+    const vid = $('#vo-video');
+    try { vid.pause(); } catch (_) {}
+    vid.removeAttribute('src');
+    try { vid.load(); } catch (_) {}
+    if (run.url) URL.revokeObjectURL(run.url);
     const cv = $('#vo-canvas');
     try { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); } catch (_) {}
     cv.width = 1;
@@ -3420,7 +3515,7 @@
     viewer.classList.remove('ready');
     const m = run.m;
     const st = m.vo;
-    if (st && (st.n >= VO_VIEWS || Date.now() - st.at >= VO_WINDOW - 50)) expireVO(run.cid, m);
+    if (st && (st.n >= VO_VIEWS || Date.now() - st.at >= (st.w || VO_WINDOW) - 50)) expireVO(run.cid, m);
     else if (S.active === run.cid) refreshRow(m);
   }
 
@@ -3429,7 +3524,7 @@
     if (!md || md.gone) return;
     if (voOpen && voOpen.m === m) { voOpen.m = { vo: null }; closeVO(); }
     const urls = Array.isArray(md.parts) ? md.parts.slice() : [];
-    m.media = { kind: 'image', vo: 1, gone: 1, w: md.w || 0, h: md.h || 0 };
+    m.media = { kind: md.kind === 'video' ? 'video' : 'image', vo: 1, gone: 1, w: md.w || 0, h: md.h || 0 };
     m.vo = Object.assign(m.vo || {}, { done: Date.now() });
     saveMsgs(cid);
     if (S.active === cid) refreshRow(m);
@@ -3444,7 +3539,7 @@
     const next = d.gone ? 'gone' : 'opened';
     if (m.voSt === 'gone' || m.voSt === next) return;
     m.voSt = next;
-    if (m.media.parts) m.media = { kind: 'image', vo: 1, w: m.media.w, h: m.media.h };
+    if (m.media.parts) m.media = { kind: m.media.kind, vo: 1, w: m.media.w, h: m.media.h };
     saveMsgs(id);
     if (S.active === id) refreshRow(m);
   }
@@ -3474,19 +3569,121 @@
     deleting = false;
   }
 
+
+  const DM_TTLS = [0, 3600000, 43200000, 86400000, 172800000];
+  const DM_NAMES = { 0: 'Off', 3600000: '1 hour', 43200000: '12 hours', 86400000: '1 day', 172800000: '2 days' };
+  const dmTtl = (id) => { const c = S.contacts[id]; return c && c.dm && DM_TTLS.includes(c.dm.ttl) ? c.dm.ttl : 0; };
+  function stampTtl(id, m) {
+    const ttl = dmTtl(id);
+    if (ttl) { m.ttl = ttl; m.exp = m.ts + ttl; }
+  }
+  function dmLabel(m) {
+    const who = m.me ? 'You' : nameOf(S.contacts[S.active]) || 'They';
+    return m.dm ? `${who} set disappearing messages to ${DM_NAMES[m.dm]}` : `${who} turned off disappearing messages`;
+  }
+  function dmRow(m) {
+    const row = el('div', 'msg sys-row dm-row');
+    row.dataset.id = m.id;
+    const t = el('span', 'dm-line');
+    t.insertAdjacentHTML('beforeend', svg('timer'));
+    const who = m.me ? 'You' : nameOf(S.contacts[S.active]) || 'They';
+    t.appendChild(document.createTextNode(m.dm ? `${who} set disappearing messages to ${DM_NAMES[m.dm]}` : `${who} turned off disappearing messages`));
+    row.appendChild(t);
+    return row;
+  }
+  function addDmLine(id, ttl, mine, at) {
+    const c = ensureContact(id);
+    const m = { id: msgId(), me: mine, ts: at || Date.now(), text: '', sys: 'dm', dm: ttl, st: 'read', seen: true, rr: true };
+    const list = msgsOf(id);
+    list.push(m);
+    trim(list);
+    saveMsgs(id);
+    c.last = { text: dmLabel(m).slice(0, 140), me: mine, ts: m.ts };
+    c.updated = Date.now();
+    saveContacts();
+    if (S.active === id) appendMessage(m);
+    renderList();
+  }
+  function setDisappear(id, ttl) {
+    const c = S.contacts[id];
+    if (!c || !DM_TTLS.includes(ttl)) return;
+    if ((c.dm ? c.dm.ttl : 0) === ttl) return;
+    const at = Date.now();
+    c.dm = { ttl, at };
+    c.dmp = true;
+    saveContacts();
+    addDmLine(id, ttl, true, at);
+    renderDm();
+    post(id, { t: 'dm', ttl, ts: at }).then((ok) => { if (ok) { delete c.dmp; saveContacts(); } });
+  }
+  function onDmSignal(id, d, sentAt) {
+    const c = S.contacts[id];
+    if (!c || !DM_TTLS.includes(d.ttl)) return;
+    const ts = Number.isFinite(d.ts) ? Math.min(d.ts, Date.now() + 60000) : Number.isFinite(sentAt) ? sentAt : Date.now();
+    if (c.dm && ts <= c.dm.at) return;
+    const changed = (c.dm ? c.dm.ttl : 0) !== d.ttl;
+    c.dm = { ttl: d.ttl, at: ts };
+    delete c.dmp;
+    saveContacts();
+    if (changed) addDmLine(id, d.ttl, false, Math.min(ts, Date.now()));
+    renderDm();
+  }
+  function renderDm() {
+    const id = S.active;
+    const st = $('#pf-dm-state');
+    if (st) st.textContent = DM_NAMES[dmTtl(id)] || 'Off';
+    const row = $('#pf-dm');
+    if (row) row.hidden = !id || isHidden(id);
+    const opts = $('#dm-opts');
+    if (opts) $$('[data-ttl]', opts).forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.ttl) === dmTtl(id))));
+    $('#c-timer').hidden = !dmTtl(id);
+  }
+  function openDm() {
+    const id = S.active;
+    if (!id || isHidden(id)) return;
+    const box2 = $('#dm-opts');
+    box2.textContent = '';
+    for (const ttl of DM_TTLS) {
+      const b = el('button', 'row-btn dm-opt');
+      b.type = 'button';
+      b.dataset.ttl = String(ttl);
+      b.setAttribute('role', 'radio');
+      b.appendChild(el('span', null, DM_NAMES[ttl]));
+      b.appendChild(el('span', 'dm-radio'));
+      b.addEventListener('click', () => { setDisappear(S.active, ttl); renderDm(); setTimeout(() => closeModal(), 180); });
+      box2.appendChild(b);
+    }
+    renderDm();
+    openModal('m-dm');
+  }
+  function sweepDisappearing() {
+    const now = Date.now();
+    for (const cid of Object.keys(S.contacts)) {
+      const list = msgsOf(cid);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const m = list[i];
+        if (m.exp && m.exp <= now) {
+          if (m.media && m.media.vo && Array.isArray(m.media.parts) && !m.me) deleteBlobs(m.media.parts);
+          deleteMsg(m, cid);
+        }
+      }
+    }
+  }
+
   function sweepVO() {
     const now = Date.now();
     for (const cid of Object.keys(S.contacts)) {
       for (const m of msgsOf(cid)) {
-        if (!m.me && m.media && m.media.vo && !m.media.gone && m.vo && m.vo.at && now - m.vo.at >= VO_WINDOW) expireVO(cid, m);
+        if (!m.me && m.media && m.media.vo && !m.media.gone && m.vo && m.vo.at && now - m.vo.at >= (m.vo.w || voWindow(m.media))) expireVO(cid, m);
       }
     }
     flushDeletes();
   }
   setInterval(() => {
-    if (!S.me || document.visibilityState === 'hidden') return;
+    if (!S.me) return;
+    sweepDisappearing();
+    if (document.visibilityState === 'hidden') return;
     sweepVO();
-    if (S.active) for (const m of msgsOf(S.active)) if (!m.me && m.media && m.media.vo && !m.media.gone && m.vo && m.vo.n) refreshRow(m);
   }, 1000);
 
   async function downloadFile(m) {
@@ -3780,6 +3977,7 @@
     setBadge($('#pf-badge'), id);
     $('#pf-status').textContent = $('#c-status').textContent;
     $('#pf-id').textContent = id;
+    renderDm();
     $('#pf-id').closest('.pf-row').hidden = isHidden(id);
     $('#pf-safety').hidden = isHidden(id);
     $('#pf-copy').hidden = isHidden(id);
@@ -3855,6 +4053,7 @@
     const s = el('span', null, text);
     s.dir = 'auto';
     t.appendChild(s);
+    if (opts.mid) t.dataset.mid = opts.mid;
     if (opts.onClick) {
       t.classList.add('clickable');
       t.addEventListener('click', () => { opts.onClick(); hide(); });
@@ -3871,13 +4070,21 @@
     setTimeout(hide, opts.ms || 2600);
   }
 
-  function notify(c, text) {
+  const noteFor = {};
+  function unnotify(cid, mid) {
+    $$('#toasts .toast').forEach((t) => { if (t.dataset.mid === mid) t.remove(); });
+    if (noteFor[cid] !== mid) return;
+    delete noteFor[cid];
+    if (swReg && swReg.getNotifications) swReg.getNotifications({ tag: 'rawaq-' + cid }).then((ns) => ns.forEach((n) => n.close())).catch(() => {});
+  }
+  function notify(c, text, mid) {
     if (document.visibilityState === 'visible') {
       if (S.active !== c.id || !isViewing(c.id)) {
-        toast(text.replace(/\s+/g, ' '), { icon: 'msg', title: nameOf(c) + ':', ms: 3600, onClick: () => openChat(c.id) });
+        toast(text.replace(/\s+/g, ' '), { icon: 'msg', title: nameOf(c) + ':', ms: 3600, mid, onClick: () => openChat(c.id) });
       }
       return;
     }
+    if (mid) noteFor[c.id] = mid; else delete noteFor[c.id];
     if ('Notification' in window && Notification.permission === 'granted') {
       const opts = { body: text.slice(0, 160), tag: 'rawaq-' + c.id, lang: 'en', dir: 'ltr', icon: 'icons/icon-192.png', data: { id: c.id } };
       if (swReg && swReg.showNotification) {
@@ -4086,44 +4293,69 @@
     rec.held = false;
     $('#rec-bar').classList.add('locked');
   }
+  function recMode() {
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+      for (const t of ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac']) {
+        try { if (MediaRecorder.isTypeSupported(t)) return { type: 'mr', mime: t }; } catch (_) {}
+      }
+    }
+    if (window.AudioContext || window.webkitAudioContext) return { type: 'wav' };
+    return null;
+  }
   function startRecording(held) {
     if (rec || !S.active) return;
     if (!uploadsReady()) { toast('Uploads aren’t available', { icon: 'alert' }); return; }
     if (call) { toast('You can’t record during a call', { icon: 'alert' }); return; }
+    const mode = recMode();
+    if (!mode || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Recording isn’t supported in this browser', { icon: 'alert' }); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Recording isn’t supported in this browser', { icon: 'alert' }); return; }
-    let ac;
-    try { ac = new AC(); } catch (_) { toast('Couldn’t start recording', { icon: 'alert' }); return; }
-    try { ac.resume(); } catch (_) {}
+    let ac = null;
+    try { if (AC) { ac = new AC(); const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } } catch (_) { ac = null; }
+    if (mode.type === 'wav' && !ac) { toast('Couldn’t start recording', { icon: 'alert' }); return; }
     stopVoice();
-    const r = { chat: S.active, held, starting: true, levels: [], bufs: [], len: 0, lvl: 0, ac, rate: ac.sampleRate };
+    const r = { chat: S.active, held, starting: true, levels: [], bufs: [], len: 0, lvl: 0, ac, rate: ac ? ac.sampleRate : 48000, mode, chunks: [] };
     rec = r;
     showRecUI(true);
     if (!held) $('#rec-bar').classList.add('locked');
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then((stream) => {
-      if (rec !== r || r.cancelled) { stream.getTracks().forEach((t) => t.stop()); try { ac.close(); } catch (_) {} return; }
+      if (rec !== r || r.cancelled) { stream.getTracks().forEach((t) => t.stop()); try { if (ac) ac.close(); } catch (_) {} return; }
       r.stream = stream;
       try {
-        if (ac.state === 'suspended') ac.resume();
-        const src = ac.createMediaStreamSource(stream);
-        const proc = ac.createScriptProcessor(4096, 1, 1);
-        const mute = ac.createGain();
-        mute.gain.value = 0;
-        proc.onaudioprocess = (e) => {
-          if (r.stopped) return;
-          const d = e.inputBuffer.getChannelData(0);
-          r.bufs.push(new Float32Array(d));
-          r.len += d.length;
-          let sum = 0;
-          for (let i = 0; i < d.length; i += 4) sum += d[i] * d[i];
-          r.lvl = Math.min(1, Math.sqrt(sum / (d.length / 4)) * 4);
-        };
-        src.connect(proc);
-        proc.connect(mute);
-        mute.connect(ac.destination);
-        Object.assign(r, { src, proc, mute });
+        if (ac) {
+          if (ac.state !== 'running') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
+          const src = ac.createMediaStreamSource(stream);
+          r.src = src;
+          r.an = ac.createAnalyser();
+          r.an.fftSize = 512;
+          r.buf = new Uint8Array(r.an.fftSize);
+          src.connect(r.an);
+          if (mode.type === 'wav') {
+            const proc = ac.createScriptProcessor(4096, 1, 1);
+            const mute = ac.createGain();
+            mute.gain.value = 0;
+            proc.onaudioprocess = (e) => {
+              if (r.stopped) return;
+              const d = e.inputBuffer.getChannelData(0);
+              r.bufs.push(new Float32Array(d));
+              r.len += d.length;
+            };
+            src.connect(proc);
+            proc.connect(mute);
+            mute.connect(ac.destination);
+            Object.assign(r, { proc, mute });
+          }
+        }
+        if (mode.type === 'mr') {
+          const mr = new MediaRecorder(stream, { mimeType: mode.mime, audioBitsPerSecond: 64000 });
+          r.mr = mr;
+          r.mime = (mr.mimeType || mode.mime).split(';')[0];
+          mr.ondataavailable = (e) => { if (e.data && e.data.size) r.chunks.push(e.data); };
+          mr.onstop = () => { if (r.mrDone) r.mrDone(); };
+          mr.start();
+        }
       } catch (_) {
         stream.getTracks().forEach((t) => t.stop());
+        try { if (ac) ac.close(); } catch (e2) {}
         rec = null;
         showRecUI(false);
         toast('Couldn’t start recording', { icon: 'alert' });
@@ -4136,13 +4368,20 @@
       if (r.stopAsked !== undefined) stopRecording(r.stopAsked);
     }).catch(() => {
       if (rec === r) { rec = null; showRecUI(false); }
-      try { ac.close(); } catch (_) {}
+      try { if (ac) ac.close(); } catch (_) {}
       toast('Allow microphone access for Hush in your browser settings', { icon: 'alert', ms: 4000 });
     });
   }
   function recTick(r) {
-    r.levels.push(r.lvl);
-    const sec = r.len / r.rate;
+    let lvl = 0;
+    if (r.an) {
+      r.an.getByteTimeDomainData(r.buf);
+      let sum = 0;
+      for (let i = 0; i < r.buf.length; i++) { const v = (r.buf[i] - 128) / 128; sum += v * v; }
+      lvl = Math.min(1, Math.sqrt(sum / r.buf.length) * 4);
+    }
+    r.levels.push(lvl);
+    const sec = (performance.now() - r.start) / 1000;
     $('#rec-time').textContent = fmtDur(sec);
     const bars = $$('#rec-wave i');
     const last = r.levels.slice(-bars.length);
@@ -4161,12 +4400,21 @@
       return;
     }
     r.stopped = true;
+    r.end = performance.now();
     clearInterval(r.tick);
-    try { r.src.disconnect(); r.proc.disconnect(); r.mute.disconnect(); } catch (_) {}
-    if (r.stream) r.stream.getTracks().forEach((t) => t.stop());
-    try { r.ac.close(); } catch (_) {}
     rec = null;
     showRecUI(false);
+    const cleanup = () => {
+      try { if (r.src) r.src.disconnect(); if (r.proc) r.proc.disconnect(); if (r.mute) r.mute.disconnect(); } catch (_) {}
+      if (r.stream) r.stream.getTracks().forEach((t) => t.stop());
+      try { if (r.ac) r.ac.close(); } catch (_) {}
+    };
+    if (r.mr) {
+      r.mrDone = () => { r.mrDone = null; cleanup(); if (send) finishRecording(r); };
+      try { if (r.mr.state !== 'inactive') r.mr.stop(); else r.mrDone(); } catch (_) { if (r.mrDone) r.mrDone(); }
+      return;
+    }
+    cleanup();
     if (send) finishRecording(r);
   }
   function peaksFrom(levels, n) {
@@ -4225,10 +4473,20 @@
     return data.buffer;
   }
   function finishRecording(r) {
-    const dur = r.len / r.rate;
-    if (dur < 0.7 || !r.bufs.length) { toast('Hold the mic to record', { icon: 'alert' }); return; }
-    const blob = new Blob([encodeWav(r.bufs, r.len, r.rate, REC_RATE)], { type: 'audio/wav' });
-    sendMedia({ kind: 'audio', chat: r.chat, blob, mime: 'audio/wav', dur, pk: peaksFrom(r.levels, 48), preview: URL.createObjectURL(blob) }, '');
+    const dur = ((r.end || performance.now()) - r.start) / 1000;
+    if (dur < 0.7) { toast('Hold the mic to record', { icon: 'alert' }); return; }
+    let blob;
+    let mime;
+    if (r.mr) {
+      mime = r.mime || 'audio/mp4';
+      blob = new Blob(r.chunks, { type: mime });
+    } else {
+      if (!r.len) { toast('No sound was recorded. Check your microphone.', { icon: 'alert' }); return; }
+      mime = 'audio/wav';
+      blob = new Blob([encodeWav(r.bufs, r.len, r.rate, REC_RATE)], { type: mime });
+    }
+    if (!blob.size) { toast('No sound was recorded. Check your microphone.', { icon: 'alert' }); return; }
+    sendMedia({ kind: 'audio', chat: r.chat, blob, mime, dur, pk: peaksFrom(r.levels, 48), preview: URL.createObjectURL(blob) }, '');
   }
 
   let call = null;
@@ -4703,18 +4961,120 @@
 
   function fitViewport() {
     const vv = window.visualViewport;
+    const root = document.documentElement;
+    const phone = /iphone|ipod/i.test(navigator.userAgent);
     let raf = 0;
     let lastH = 0;
+    let fullH = 0;
+    let fullW = 0;
+    let kbOpen = false;
+    let mode = 'idle';
+    let until = 0;
+    let animT = 0;
+    let preTap = false;
+    const isField = (a) => !!a && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color|image|hidden)$/i.test(a.type)));
+    const typing = () => isField(document.activeElement);
+    const kbKey = () => 'rawaq.kb.' + Math.round(window.innerWidth);
+    const kbGet = () => { try { return Number(localStorage.getItem(kbKey())) || 0; } catch (_) { return 0; } };
+    const kbPut = (k) => { try { if (Math.abs(kbGet() - k) > 2) localStorage.setItem(kbKey(), String(k)); } catch (_) {} };
+    const setH = (h, ms) => {
+      if (h === lastH) return;
+      lastH = h;
+      clearTimeout(animT);
+      if (ms) {
+        root.style.setProperty('--kb-ms', ms + 'ms');
+        root.classList.add('kb-anim');
+        animT = setTimeout(() => root.classList.remove('kb-anim'), ms + 80);
+      } else root.classList.remove('kb-anim');
+      root.style.setProperty('--app-h', h + 'px');
+    };
+    let lockY = 0;
+    const lockStart = (e) => { if (e.touches[0]) lockY = e.touches[0].clientY; };
+    const lockMove = (e) => {
+      if (!e.cancelable || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const dy = y - lockY;
+      lockY = y;
+      for (let n = e.target instanceof Element ? e.target : null; n && n !== document.body; n = n.parentElement) {
+        if (n.scrollHeight <= n.clientHeight + 1) continue;
+        const oy = getComputedStyle(n).overflowY;
+        if (oy !== 'auto' && oy !== 'scroll') continue;
+        if ((dy > 0 && n.scrollTop <= 0) || (dy < 0 && n.scrollTop + n.clientHeight >= n.scrollHeight - 1)) e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+    };
+    const setKb = (on) => {
+      if (on === kbOpen) return;
+      kbOpen = on;
+      root.classList.toggle('kb', on);
+      if (!isIOS) return;
+      if (on) {
+        document.addEventListener('touchstart', lockStart, { passive: true, capture: true });
+        document.addEventListener('touchmove', lockMove, { passive: false, capture: true });
+      } else {
+        document.removeEventListener('touchstart', lockStart, { capture: true });
+        document.removeEventListener('touchmove', lockMove, { capture: true });
+      }
+    };
     const apply = () => {
       raf = 0;
+      const now = performance.now();
+      const w = Math.round(window.innerWidth);
       const h = Math.round(vv ? vv.height : window.innerHeight);
-      if (h !== lastH) { lastH = h; document.documentElement.style.setProperty('--app-h', h + 'px'); }
+      const t = typing();
+      if (w !== fullW) { fullW = w; fullH = h; if (mode !== 'pre') mode = 'idle'; }
+      const shrunk = fullH - h > 120;
+      if (shrunk && t) {
+        const smooth = mode === 'pre' && Math.abs(h - lastH) < 200;
+        mode = 'open';
+        kbPut(fullH - h);
+        setKb(true);
+        setH(h, smooth ? 180 : 0);
+      } else if (shrunk) {
+        if (!(mode === 'closing' && now < until)) { mode = 'idle'; setKb(false); setH(h, 0); }
+      } else if (mode === 'pre' && now < until) {
+        if (h > fullH) fullH = h;
+      } else {
+        if (mode === 'pre' && t && preTap) kbPut(1);
+        fullH = t ? Math.max(fullH, h) : h;
+        mode = 'idle';
+        setKb(false);
+        setH(h, 0);
+      }
       if (vv && vv.offsetTop > 0) window.scrollTo(0, 0);
     };
     const set = () => { if (!raf) raf = requestAnimationFrame(apply); };
     apply();
     (vv || window).addEventListener('resize', set);
     if (vv) vv.addEventListener('scroll', set);
+    if (!isIOS) return;
+    let tapAt = 0;
+    document.addEventListener('touchend', (e) => { if (e.target && e.target.id === 'input') tapAt = performance.now(); }, { passive: true, capture: true });
+    document.addEventListener('focusin', (e) => {
+      const el = e.target;
+      if (!el || el.id !== 'input' || kbOpen || mode === 'open') return;
+      if (window.innerWidth > window.innerHeight) return;
+      let k = kbGet();
+      if (k === 1) return;
+      if (!k && phone) k = Math.round((window.screen && screen.height ? screen.height : fullH) * 0.43);
+      if (!k || fullH - k < 200) return;
+      mode = 'pre';
+      until = performance.now() + 1000;
+      preTap = performance.now() - tapAt < 800;
+      setKb(true);
+      setH(fullH - k, 0);
+      void document.body.offsetHeight;
+      setTimeout(set, 1050);
+    }, true);
+    document.addEventListener('focusout', () => setTimeout(() => {
+      if (typing() || !kbOpen) return;
+      mode = 'closing';
+      until = performance.now() + 900;
+      setKb(false);
+      setH(fullH, 300);
+      setTimeout(set, 950);
+    }, 0));
   }
 
   let intent = null;
@@ -4798,21 +5158,26 @@
       try { mic.setPointerCapture(e.pointerId); } catch (_) {}
       startRecording(true);
     });
-    mic.addEventListener('pointermove', (e) => {
+    const micMove = (x) => {
       if (!micDown || !rec) return;
-      const dx = Math.abs(e.clientX - micDown.x);
+      const dx = Math.abs(x - micDown.x);
       $('#rec-bar').style.setProperty('--dx', Math.min(120, dx) + 'px');
       if (dx > 110) { micDown = null; stopRecording(false); toast('Recording cancelled', { icon: 'trash' }); }
-    });
-    mic.addEventListener('pointerup', () => {
+    };
+    const micUp = () => {
       if (!micDown) return;
       const quick = Date.now() - micDown.t < 450;
       micDown = null;
       if (!rec) return;
       if (quick || rec.starting) { lockRecording(); return; }
       stopRecording(true);
-    });
-    mic.addEventListener('pointercancel', () => { if (micDown) { micDown = null; lockRecording(); } });
+    };
+    window.addEventListener('pointermove', (e) => micMove(e.clientX), { passive: true });
+    window.addEventListener('touchmove', (e) => { if (micDown && e.touches[0]) micMove(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('pointerup', micUp, true);
+    window.addEventListener('touchend', micUp, true);
+    window.addEventListener('pointercancel', () => { if (micDown) { micDown = null; lockRecording(); } }, true);
+    window.addEventListener('blur', () => { if (micDown) { micDown = null; lockRecording(); } });
     mic.addEventListener('contextmenu', (e) => e.preventDefault());
     mic.addEventListener('click', (e) => { if (e.detail === 0 && !rec) startRecording(false); });
     $('#rec-cancel').addEventListener('click', () => stopRecording(false));
@@ -4841,6 +5206,8 @@
       forwardTo(ids);
     });
     $('#pf-safety').addEventListener('click', () => { if (S.active) openSafety(S.active); });
+    $('#pf-dm').addEventListener('click', openDm);
+    $('#btn-dm').addEventListener('click', () => { closeModal(true); openDm(); });
     $('#sf-verify').addEventListener('click', () => {
       const id = safetyFor;
       if (!id) return;
@@ -5014,7 +5381,7 @@
       const t = $('#vo-toggle');
       const on = t.getAttribute('aria-pressed') !== 'true';
       t.setAttribute('aria-pressed', String(on));
-      $('#vo-sub').textContent = on ? 'On · they can open it for 30 seconds, up to 3 views' : 'Off · stays in the chat';
+      $('#vo-sub').textContent = on ? 'On · disappears after it’s viewed' : 'Off · stays in the chat';
     });
     $('#vo-close').addEventListener('click', () => closeVO());
     $('#vo-viewer').addEventListener('contextmenu', (e) => e.preventDefault());

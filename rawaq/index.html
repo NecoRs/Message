@@ -184,7 +184,7 @@
             </button>
             <span class="avatar head-open" id="c-avatar" role="button" tabindex="0" aria-label="View profile"><i class="dot"></i></span>
             <div class="chat-who head-open" role="button" tabindex="0" aria-label="View profile">
-              <span class="who-line"><b id="c-name" dir="auto"></b><span class="vslot" id="c-badge"></span><span class="shield-slot" id="c-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shield"/></svg></span></span>
+              <span class="who-line"><b id="c-name" dir="auto"></b><span class="vslot" id="c-badge"></span><span class="timer-slot" id="c-timer" hidden title="Disappearing messages on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 1.6M9.5 3h5"/></svg></span><span class="shield-slot" id="c-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shield"/></svg></span></span>
               <span class="status" id="c-status"></span>
             </div>
             <button class="icon-btn ghost" id="btn-video" type="button" aria-label="Video call">
@@ -325,6 +325,10 @@
                 <span class="pf-row-label">ID</span>
                 <b class="mono" id="pf-id"></b>
               </div>
+              <button class="pf-row pf-safety pf-dm" type="button" id="pf-dm">
+                <span class="pf-row-label">Disappearing messages</span>
+                <span class="pf-safety-state" id="pf-dm-state">Off</span>
+              </button>
               <button class="pf-row pf-safety" type="button" id="pf-safety">
                 <span class="pf-row-label">Security code</span>
                 <span class="pf-safety-state" id="pf-safety-state"></span>
@@ -475,6 +479,10 @@
       <button class="row-btn" id="btn-find" type="button">
         <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
         <span>Search in chat</span>
+      </button>
+      <button class="row-btn" id="btn-dm" type="button">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 1.6M9.5 3h5"/></svg>
+        <span>Disappearing messages</span>
       </button>
       <button class="row-btn" id="btn-copy-peer" type="button">
         <svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
@@ -707,15 +715,28 @@
   </div>
 
   <div class="vo-viewer" id="vo-viewer" role="dialog" aria-modal="true" aria-label="View once photo" hidden>
-    <div class="vo-bar"><i id="vo-progress"></i></div>
     <div class="vo-top">
-      <span class="vo-count" id="vo-count"></span>
+      <span class="vo-count">View once</span>
       <button class="icon-btn" id="vo-close" type="button" aria-label="Close">
         <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <canvas class="vo-canvas" id="vo-canvas"></canvas>
-    <p class="vo-note">View once · this photo disappears after you view it</p>
+    <video class="vo-canvas vo-video" id="vo-video" playsinline autoplay controls controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback hidden></video>
+    <p class="vo-note" id="vo-note">View once photo</p>
+  </div>
+
+  <div class="modal" id="m-dm" role="dialog" aria-modal="true" aria-labelledby="m-dm-title" hidden>
+    <div class="backdrop" data-close></div>
+    <div class="sheet sheet-sm">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <h3 id="m-dm-title">Disappearing messages</h3>
+        <button class="icon-btn ghost" type="button" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <p class="muted">New messages in this chat will disappear for both of you after the time you choose. Either of you can change it.</p>
+      <div class="dm-opts" id="dm-opts" role="radiogroup" aria-labelledby="m-dm-title"></div>
+    </div>
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>

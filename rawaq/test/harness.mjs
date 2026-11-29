@@ -34,7 +34,8 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
   const base = `http://127.0.0.1:${web}/`;
 
   async function client(name, opts = {}) {
-    const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 780 }, permissions: ['microphone', 'camera', 'clipboard-read', 'clipboard-write'] });
+    const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 780 }, permissions: ['microphone', 'camera', 'clipboard-read', 'clipboard-write'], ...(opts.ctx || {}) });
+    if (opts.clock) await ctx.clock.install();
     await ctx.addInitScript((c) => { window.RAWAQ_CONFIG = c; }, opts.config || config);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/upload', async (route) => {

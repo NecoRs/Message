@@ -7,7 +7,7 @@
     dialTimeout: 12000,
     probeEvery: 30000,
     mediaHosts: ['https://res.cloudinary.com/'],
-    verified: ['QXYWNW', 'XZ6ANJ'],
+    verified: ['QXYWNW', 'XZ6ANJ', 'U3CM32'],
     db: { url: '' },
     push: { publicKey: '', worker: '' },
   }, window.RAWAQ_CONFIG || {});

@@ -5077,6 +5077,29 @@
     }, 0));
   }
 
+  function privacyShield() {
+    const root = document.documentElement;
+    let outT = 0;
+    const away = () => {
+      clearTimeout(outT);
+      root.classList.remove('away-out');
+      root.classList.add('away');
+    };
+    const back = () => {
+      if (!root.classList.contains('away') || document.visibilityState === 'hidden') return;
+      root.classList.remove('away');
+      root.classList.add('away-out');
+      clearTimeout(outT);
+      outT = setTimeout(() => root.classList.remove('away-out'), 220);
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away(); else back(); });
+    window.addEventListener('pagehide', away);
+    window.addEventListener('pageshow', back);
+    window.addEventListener('focus', back);
+    if (isTouch) window.addEventListener('blur', away);
+    document.addEventListener('pointerdown', back, true);
+  }
+
   let intent = null;
   let openIntent = null;
   function readIntent() {
@@ -5535,6 +5558,7 @@
     $('#net-text').textContent = NET_TEXT.idle;
     applyTheme();
     fitViewport();
+    privacyShield();
     bind();
     readIntent();
 

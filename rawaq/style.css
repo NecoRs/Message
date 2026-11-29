@@ -2103,3 +2103,22 @@ html.kb { --safe-b: 0px; }
 .rec-bar:not(.locked) .rec-x, .rec-bar.locked .rec-x { visibility: visible; pointer-events: auto; }
 .rec-bar:not(.locked) .rec-send, .rec-bar.locked .rec-send { display: grid; pointer-events: auto; }
 .row-btn.dm-opt > span.dm-radio { flex: 0 0 22px; width: 22px; min-width: 22px; height: 22px; aspect-ratio: 1; box-sizing: border-box; }
+
+.privacy {
+  position: fixed; inset: 0; z-index: 9999;
+  display: none; place-items: center; align-content: center; gap: 14px;
+  background: rgba(11, 14, 19, .5);
+  -webkit-backdrop-filter: blur(34px) saturate(1.15);
+  backdrop-filter: blur(34px) saturate(1.15);
+  color: #fff; pointer-events: none;
+}
+html.away .privacy, html.away-out .privacy { display: grid; }
+html.away-out .privacy { animation: privacyOut .2s ease forwards; }
+@keyframes privacyOut { to { opacity: 0; } }
+.privacy .brand-mark { width: 68px; height: 68px; border-radius: 20px; box-shadow: 0 10px 30px rgba(91, 80, 236, .35); }
+.privacy .brand-mark svg { width: 40px; height: 40px; }
+.privacy b { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+html.away .vo-canvas, html.away .vo-video { visibility: hidden; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .privacy { background: var(--bg); }
+}

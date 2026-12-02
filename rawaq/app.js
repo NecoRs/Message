@@ -5308,6 +5308,8 @@
     const setH = (h, ms) => {
       if (h === lastH) return;
       lastH = h;
+      const sc = document.getElementById('scroller');
+      const keep = !!(sc && sc.clientHeight && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140);
       clearTimeout(animT);
       if (ms) {
         root.style.setProperty('--kb-ms', ms + 'ms');
@@ -5315,6 +5317,11 @@
         animT = setTimeout(() => root.classList.remove('kb-anim'), ms + 80);
       } else root.classList.remove('kb-anim');
       root.style.setProperty('--app-h', h + 'px');
+      if (keep) {
+        sc.scrollTop = sc.scrollHeight;
+        requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
+        if (ms) setTimeout(() => { sc.scrollTop = sc.scrollHeight; }, ms + 40);
+      }
     };
     let lockY = 0;
     const lockStart = (e) => { if (e.touches[0]) lockY = e.touches[0].clientY; };

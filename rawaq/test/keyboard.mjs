@@ -42,7 +42,7 @@ try {
   const gapOpen = await composerGap();
   assert(gapOpen <= 9 && gapOpen < gapClosed, `no big gap above the keyboard (${gapOpen}px open vs ${gapClosed}px closed)`);
   const atBottom = await A.page.evaluate(() => { const s = document.getElementById('scroller'); return s.scrollHeight - s.scrollTop - s.clientHeight; });
-  assert(atBottom < 4, 'the newest message stays in view when the keyboard opens');
+  assert(atBottom < 4, 'the newest message stays in view when the keyboard opens (gap ' + Math.round(atBottom) + 'px)');
   assert((await A.page.evaluate(() => localStorage.getItem('rawaq.kb.390'))) === String(kb), 'keyboard height is remembered');
   await A.page.screenshot({ path: SHOTS + '/keyboard-open.png' });
 

@@ -36,6 +36,7 @@ export async function setup({ dir = path.join(here, '..'), web = 8765, peer = 90
   const all = [];
   async function client(name, opts = {}) {
     const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 780 }, permissions: ['microphone', 'camera', 'clipboard-read', 'clipboard-write'], ...(opts.ctx || {}) });
+    if (opts.standalone !== false) await ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }); } catch (_) {} });
     if (opts.clock) await ctx.clock.install();
     await ctx.addInitScript((c) => { window.RAWAQ_CONFIG = c; }, opts.config || config);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());

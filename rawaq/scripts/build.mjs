@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { minify as minifyHtml } from 'html-minifier-terser';
 import { transform as transformCss } from 'lightningcss';
+import { minify as minifyJs } from 'terser';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
@@ -77,8 +78,10 @@ const tail = body.slice(noscriptAt);
 const noscript = tail.slice(0, tail.indexOf('</noscript>') + 11);
 const scripts = [...tail.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const vendor = scripts.filter((s) => s.startsWith('vendor/'));
-const own = scripts.filter((s) => !s.startsWith('vendor/'));
-const known = ['config.js', 'e2e.js', 'emoji.js', 'app.js'];
+const PLAIN = ['lang.js'];
+const plain = scripts.filter((s) => PLAIN.includes(s));
+const own = scripts.filter((s) => !s.startsWith('vendor/') && !PLAIN.includes(s));
+const known = ['config.js', 'e2e.js', 'emoji.js', 'i18n.js', 'app.js'];
 for (const s of own) if (!known.includes(s)) fail('unknown script ' + s);
 if (!own.includes('app.js')) fail('app.js is not loaded by index.html');
 
@@ -88,6 +91,10 @@ const inject = `(function(){var s=document.currentScript;s.insertAdjacentHTML('b
 const bundle = [inject, ...known.filter((k) => own.includes(k)).map((k) => read(k))].join('\n;\n');
 const appJs = obfuscate(bundle);
 write('app.js', appJs);
+for (const f of plain) {
+  const r = await minifyJs(read(f), { compress: true, mangle: true, format: { ascii_only: false } });
+  write(f, r.code);
+}
 
 const splashMin = splash ? await minifyHtml(splash, htmlOpts) : '';
 const inlineJs = [...splashMin.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -108,7 +115,7 @@ const csp = [
   "form-action 'none'",
 ].join('; ');
 const headMin = await minifyHtml(head.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${csp}">`) + '<body>', { ...htmlOpts, minifyJS: false });
-const page = `${headMin.replace(/<body>$/, '')}<body>${splashMin}${await minifyHtml(noscript, htmlOpts)}${vendor.map((v) => `<script src="${v}"></script>`).join('')}<script src="app.js"></script></body></html>`;
+const page = `${headMin.replace(/<body>$/, '')}<body>${splashMin}${await minifyHtml(noscript, htmlOpts)}${[...vendor, ...plain].map((v) => `<script src="${v}"></script>`).join('')}<script src="app.js"></script></body></html>`;
 write('index.html', page);
 
 const files = [];

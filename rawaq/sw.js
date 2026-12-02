@@ -9,6 +9,8 @@ const SHELL = [
   'config.js',
   'e2e.js',
   'emoji.js',
+  'lang.js',
+  'i18n.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -66,14 +68,19 @@ self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (wins.some((w) => w.visibilityState === 'visible' && w.focused)) return;
+    let txt = { body: 'You have a new message', lang: 'en', dir: 'ltr' };
+    try {
+      const hit = await (await caches.open('hush-meta')).match('push-text');
+      if (hit) txt = Object.assign(txt, await hit.json());
+    } catch (_) {}
     await self.registration.showNotification('Hush', {
-      body: 'You have a new message',
+      body: txt.body,
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',
       tag: 'rawaq-inbox',
       renotify: true,
-      lang: 'en',
-      dir: 'ltr',
+      lang: txt.lang,
+      dir: txt.dir,
       data: { id: '' },
     });
     if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});

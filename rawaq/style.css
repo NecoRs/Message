@@ -2231,3 +2231,56 @@ html.away .vo-canvas, html.away .vo-video { visibility: hidden; }
 .ig-ic .ig-mark-i { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .ig-done { margin: 6px 0 0; padding: 14px 16px; border-radius: 16px; background: rgba(59, 209, 111, .12); color: var(--online); font-weight: 600; }
 .empty-cta { margin-top: 14px; height: 44px; padding: 0 22px; border-radius: 22px; }
+
+/* Smooth motion: compositor-only animations, iOS spring timing, instant touch feedback */
+:root {
+  --ios: cubic-bezier(.32, .72, 0, 1);
+  --out: cubic-bezier(.16, 1, .3, 1);
+  --soft: cubic-bezier(.2, .9, .25, 1.08);
+}
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.i { stroke-width: 1.75; shape-rendering: geometricPrecision; }
+
+.chat { transition: transform .44s var(--ios); backface-visibility: hidden; }
+.sidebar { transition: transform .44s var(--ios), opacity .44s var(--ios); backface-visibility: hidden; }
+.sheet { transition: transform .42s var(--ios); }
+.backdrop { transition: opacity .38s var(--ios); }
+.ctx-card { transition: opacity .18s var(--out), transform .34s var(--soft); will-change: transform, opacity; }
+.toast { animation-timing-function: var(--soft); will-change: transform, opacity; }
+
+.btn, .icon-btn, .row-btn, .attach, .req-act, .lang-chip, .avatar-btn, .req-link, .empty-cta {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .42s var(--out), background-color .2s ease, opacity .2s ease, color .2s ease;
+}
+.btn:active, .icon-btn:active, .attach:active, .req-act:active, .lang-chip:active, .avatar-btn:active, .empty-cta:active { transform: scale(.94); transition-duration: .09s; }
+.row-btn:active { transform: scale(.985); transition-duration: .09s; }
+.req-link:active { opacity: .55; transform: none; }
+.icon-btn.locked:active { transform: none; }
+.item { transition: background-color .28s ease; }
+.item:active { transition-duration: 0s; }
+
+.msg.enter .bubble { animation: msgIn .34s var(--soft) both; }
+@keyframes msgIn { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.96); } }
+@keyframes riseIn { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.82); } }
+.reply-wrap.show .reply-bar, .banner-wrap.show .banner { animation: riseIn .3s var(--out) both; }
+.typing-row.show .bubble.typing { transition: none; animation: riseIn .28s var(--out) both; }
+.req-bar:not([hidden]) > * { animation: riseIn .4s var(--out) both; }
+.req-bar:not([hidden]) > :nth-child(2) { animation-delay: .03s; }
+.req-bar:not([hidden]) > :nth-child(3) { animation-delay: .06s; }
+.req-bar:not([hidden]) > :nth-child(n+4) { animation-delay: .09s; }
+.composer-box.typing-text #send, .composer-box:not(.typing-text) .mic { animation: popIn .22s var(--out) both; }
+.jump.show { transition: transform .38s var(--soft), opacity .2s ease; }
+.ig-steps li { animation: riseIn .45s var(--out) both; }
+.ig-steps li:nth-child(2) { animation-delay: .06s; }
+.ig-steps li:nth-child(3) { animation-delay: .12s; }
+.note-row, .dm-row, .msg.deleted.del-in .bubble { animation: riseIn .3s var(--out) both; }
+
+.list li, .msg { contain: layout style; }
+.scroller, .list-wrap, .pf-scroll, .req-list, .lang-opts { -webkit-overflow-scrolling: touch; }
+
+@media (prefers-reduced-motion: reduce) {
+  .msg.enter .bubble, .reply-wrap.show .reply-bar, .banner-wrap.show .banner, .typing-row.show .bubble.typing,
+  .req-bar > *, .composer-box #send, .composer-box .mic, .ig-steps li, .note-row, .dm-row { animation: none !important; }
+  .btn, .icon-btn, .row-btn, .attach, .req-act, .lang-chip, .avatar-btn, .ctx-card { transition-duration: .01ms !important; }
+}

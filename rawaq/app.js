@@ -43,18 +43,18 @@
   }
 
   const SVG = {
-    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    check: '<path d="m5 12.75 4.25 4.25L19 7.25"/>',
     checks: '<path d="m1.5 12.5 4.5 4.5 9.5-9.5"/><path d="m11.5 16.5.5.5 9.5-9.5"/>',
     clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/>',
-    copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/>',
-    msg: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l.9-4.4A8 8 0 1 1 20 12Z"/>',
+    copy: '<rect x="8.25" y="8.25" width="12.5" height="12.5" rx="3"/><path d="M15.75 8.25v-2a3 3 0 0 0-3-3h-6.5a3 3 0 0 0-3 3v6.5a3 3 0 0 0 3 3h2"/>',
+    msg: '<path d="M20.25 11.75a8.25 8.25 0 0 1-12.06 7.32l-3.63.87.95-3.47a8.25 8.25 0 1 1 14.74-4.72Z"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-    alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>',
-    ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
-    x: '<path d="M6 6l12 12M18 6 6 18"/>',
-    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.75v5"/><path d="M12 16.1v.1" stroke-width="2.5"/>',
+    ban: '<circle cx="12" cy="12" r="9"/><path d="m5.75 5.75 12.5 12.5"/>',
+    x: '<path d="m6.75 6.75 10.5 10.5M17.25 6.75 6.75 17.25"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.25 10.5V7.75a3.75 3.75 0 0 1 7.5 0v2.75"/>',
     ucheck: '<circle cx="9" cy="8" r="3.5"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 11.5l2 2 4-4"/>',
-    reply: '<path d="M10 8 5 12l5 4"/><path d="M5 12h9a5 5 0 0 1 5 5v1"/>',
+    reply: '<path d="M9.75 7.25 4.75 12l5 4.75"/><path d="M5 12h9.25a5 5 0 0 1 5 5v1.25"/>',
     more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
     cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5Z"/>',
     play: '<path d="M8 5.5v13l11-6.5Z" fill="currentColor"/>',
@@ -62,16 +62,16 @@
     image: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4.5 17.5 5-5 4 4 2.5-2.5 3.5 3.5"/>',
     file: '<path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/>',
     download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
-    timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 1.6M9.5 3h5"/>',
+    timer: '<circle cx="12" cy="13" r="7.75"/><path d="M12 9.25V13l2.5 1.75M9.5 2.75h5"/>',
     pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
-    edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
-    forward: '<path d="m14 8 5 4-5 4"/><path d="M19 12h-9a5 5 0 0 0-5 5v1"/>',
-    pin: '<path d="M9 4h6l-1 5 3.5 3.5v1.5h-11v-1.5L10 9Z"/><path d="M12 14v6"/>',
+    edit: '<path d="M4.75 19.25h3.5L18.6 8.9a2.47 2.47 0 0 0-3.5-3.5L4.75 15.75Z"/><path d="m13.6 6.9 3.5 3.5"/>',
+    forward: '<path d="m14.25 7.25 5 4.75-5 4.75"/><path d="M19 12H9.75a5 5 0 0 0-5 5v1.25"/>',
+    pin: '<path d="M9.25 3.75h5.5l-.9 5.1 3.4 3.15v1.75H6.75V12l3.4-3.15Z"/><path d="M12 13.75v6.5"/>',
     star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    phone: '<path d="M5 4h3.5l1.8 4.6-2.4 1.6a11 11 0 0 0 5.9 5.9l1.6-2.4L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z"/>',
-    video: '<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/>',
-    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    plus: '<path d="M12 5.25v13.5M5.25 12h13.5"/>',
+    phone: '<path d="M6.85 3.75h2.1c.46 0 .86.31.97.76l.78 3.12c.1.41-.07.84-.43 1.07l-1.62 1.04a12.3 12.3 0 0 0 5.61 5.61l1.04-1.62c.23-.36.66-.53 1.07-.43l3.12.78c.45.11.76.51.76.97v2.1a2 2 0 0 1-2 2.1C10.5 19.25 4.75 13.5 4.75 5.95a2 2 0 0 1 2.1-2.2Z"/>',
+    video: '<rect x="2.75" y="6.25" width="12.5" height="11.5" rx="3"/><path d="m15.25 10.4 4.35-2.7c.6-.37 1.4.06 1.4.77v7.06c0 .71-.8 1.14-1.4.77l-4.35-2.7"/>',
+    trash: '<path d="M4.75 6.75h14.5M9.5 3.75h5"/><path d="m6.75 6.75.75 11.6a2 2 0 0 0 2 1.9h5a2 2 0 0 0 2-1.9l.75-11.6"/><path d="M10.25 10.5v6M13.75 10.5v6"/>',
   };
   const REACTS = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
   const svg = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SVG[name]}</svg>`;
@@ -1614,8 +1614,6 @@
     S.active = id;
     $('#chat-empty').hidden = true;
     $('#chat-pane').hidden = false;
-    $('#v-main').classList.add('chat-open');
-    if (!was && mqMobile.matches) history.pushState({ chat: id }, '');
 
     input.value = S.drafts[id] || '';
     autosize();
@@ -1631,6 +1629,8 @@
     renderBanner();
     renderPin();
     renderDm();
+    $('#v-main').classList.add('chat-open');
+    if (!was && mqMobile.matches) history.pushState({ chat: id }, '');
     markSeen(id);
     renderList();
     if (!isOpen(id)) dial(id);
@@ -1796,17 +1796,30 @@
     if (st) st.textContent = keyChange.has(id) ? tx('Changed ⚠') : on ? tx('Verified ✓') : tx('Not verified');
   }
 
-  function renderMessages(unreadId, keepScroll) {
+  const PAGE = 60;
+  let shownFrom = 0;
+  let loadingOlder = false;
+  function renderMessages(unreadId, keepScroll, opts) {
     const top = scroller.scrollTop;
     box.textContent = '';
     lastShown = null;
     const list = msgsOf(S.active);
+    let from = Math.max(0, list.length - PAGE);
+    if (opts && Number.isFinite(opts.from)) from = Math.max(0, Math.min(from, opts.from));
+    else if (keepScroll) from = Math.max(0, Math.min(from, shownFrom));
+    if (unreadId) {
+      const ui = list.findIndex((m) => m.id === unreadId);
+      if (ui >= 0) from = Math.min(from, Math.max(0, ui - 10));
+    }
+    shownFrom = from;
+    box.classList.toggle('has-older', from > 0);
     let sep = null;
     if (!list.length) {
       box.appendChild(introNode());
     } else {
       const frag = document.createDocumentFragment();
-      for (const m of list) {
+      for (let k = from; k < list.length; k++) {
+        const m = list[k];
         const nodes = nodesFor(m, lastShown);
         if (unreadId && m.id === unreadId) {
           sep = el('div', 'unread-sep');
@@ -1820,6 +1833,7 @@
     }
     renderSeen();
     hideJump();
+    if (opts && Number.isFinite(opts.fromBottom)) { scroller.scrollTop = scroller.scrollHeight - opts.fromBottom; return; }
     if (keepScroll) { scroller.scrollTop = top; return; }
     stick = !sep;
     requestAnimationFrame(() => {
@@ -1828,6 +1842,20 @@
         stick = nearBottom();
       } else scrollToBottom(false);
     });
+  }
+
+  function loadOlder() {
+    if (loadingOlder || !shownFrom || !S.active) return;
+    loadingOlder = true;
+    const fromBottom = scroller.scrollHeight - scroller.scrollTop;
+    renderMessages(null, false, { from: shownFrom - PAGE, fromBottom });
+    requestAnimationFrame(() => { loadingOlder = false; });
+  }
+  function ensureShown(mid) {
+    if (!S.active || box.querySelector(`.msg[data-id="${CSS.escape(mid)}"]`)) return;
+    const i = msgsOf(S.active).findIndex((m) => m.id === mid);
+    if (i < 0 || i >= shownFrom) return;
+    renderMessages(null, false, { from: i - 10, fromBottom: scroller.scrollHeight - scroller.scrollTop });
   }
 
   function introNode() {
@@ -2072,6 +2100,7 @@
       scrollRaf = 0;
       const gap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
       stick = gap < 140;
+      if (scroller.scrollTop < 400 && shownFrom > 0) loadOlder();
       if (stick) hideJump();
       else if (gap > 500) $('#jump').classList.add('show');
       if (!ctx.hidden && Math.abs(scroller.scrollTop - ctxScroll) > 24) closeCtx();
@@ -2403,6 +2432,7 @@
     }
     const id = f.hits[f.i];
     if (!id) return;
+    ensureShown(id);
     const row = box.querySelector(`.msg[data-id="${CSS.escape(id)}"]`);
     if (!row) return;
     row.classList.add('find-cur');
@@ -2491,6 +2521,7 @@
   $('#reply-x').addEventListener('pointerdown', (e) => { if (document.activeElement === input) e.preventDefault(); });
 
   function jumpTo(mid) {
+    ensureShown(mid);
     const row = box.querySelector(`.msg[data-id="${CSS.escape(mid)}"]`);
     if (!row) { toast(tx('Original message not found'), { icon: 'alert' }); return; }
     row.scrollIntoView({ block: 'center', behavior: reduceMotion() || mqMobile.matches ? 'auto' : 'smooth' });

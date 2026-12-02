@@ -127,7 +127,7 @@ if (!/const CACHE = '[^']*';/.test(sw) || !/const SHELL = \[[\s\S]*?\];/.test(sw
 sw = sw.replace(/const CACHE = '[^']*';/, `const CACHE = 'rawaq-${hash}';`).replace(/const SHELL = \[[\s\S]*?\];/, `const SHELL = ${JSON.stringify(['./', ...files])};`);
 write('sw.js', obfuscate(sw, LIGHT));
 
-const allowed = /^(index\.html|app\.js|sw\.js|style\.css|manifest\.webmanifest|icons\/[\w-]+\.png|icons\/favicon\.svg|vendor\/[\w.-]+\.js)$/;
+const allowed = /^(index\.html|app\.js|lang\.js|sw\.js|style\.css|manifest\.webmanifest|icons\/[\w-]+\.png|icons\/favicon\.svg|vendor\/[\w.-]+\.js)$/;
 const final = [];
 const walk2 = (d) => { for (const f of fs.readdirSync(path.join(out, d))) { const p = path.posix.join(d, f); if (fs.statSync(path.join(out, p)).isDirectory()) walk2(p); else final.push(p); } };
 walk2('');

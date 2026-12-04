@@ -2284,3 +2284,42 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   .req-bar > *, .composer-box #send, .composer-box .mic, .ig-steps li, .note-row, .dm-row { animation: none !important; }
   .btn, .icon-btn, .row-btn, .attach, .req-act, .lang-chip, .avatar-btn, .ctx-card { transition-duration: .01ms !important; }
 }
+
+/* Soft duotone icons */
+.i { stroke-width: 1.85; }
+.i .d { fill: currentColor; fill-opacity: .16; stroke: none; }
+.icon-btn:active .i .d, .attach:active .i .d, .row-btn:active .i .d { fill-opacity: .3; }
+.attach.cam .i .d { fill-opacity: .24; }
+
+/* Instagram-style gradient bubbles */
+:root {
+  --g1: #C03FD8;
+  --g2: #8B4DFF;
+  --g3: #5B50EC;
+  --g4: #3F6FFF;
+}
+.msg.me:not(.err) .bubble:not(.media-only):not(.del-bubble) {
+  background: linear-gradient(150deg, var(--g2) 0%, var(--g3) 55%, var(--g4) 100%);
+}
+.attach.cam, .attach.cam:hover { background: linear-gradient(140deg, var(--g2), var(--g4)); }
+@supports (animation-timeline: view()) {
+  .msg.me:not(.err) .bubble:not(.media-only):not(.del-bubble) {
+    background: var(--g4) linear-gradient(to bottom, var(--g1) 0%, var(--g2) 35%, var(--g3) 68%, var(--g4) 100%) no-repeat;
+    background-size: 100% 100vh;
+    animation: bubbleTint linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+  .msg.me.enter:not(.err) .bubble:not(.media-only):not(.del-bubble) {
+    animation: bubbleTint linear both, msgIn .34s var(--soft) both;
+    animation-timeline: view(), auto;
+    animation-range: cover 0% cover 100%, normal;
+  }
+  @keyframes bubbleTint {
+    from { background-position: 0 -100vh; }
+    to { background-position: 0 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg.me.enter:not(.err) .bubble:not(.media-only):not(.del-bubble) { animation: bubbleTint linear both; animation-timeline: view(); }
+}

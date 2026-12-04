@@ -53,6 +53,9 @@
     ban: '<circle cx="12" cy="12" r="9"/><path d="m5.75 5.75 12.5 12.5"/>',
     x: '<path d="m7 7 10 10M17 7 7 17"/>',
     lock: '<rect class="d" x="4.75" y="10.25" width="14.5" height="10.5" rx="3.5"/><rect x="4.75" y="10.25" width="14.5" height="10.5" rx="3.5"/><path d="M8.25 10.25V7.75a3.75 3.75 0 0 1 7.5 0v2.5"/><path d="M12 14.75v1.5"/>',
+    group: '<circle class="d" cx="9" cy="8.5" r="3.25"/><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.2a5.2 5.2 0 0 1 3 4.8"/>',
+    gadd: '<circle class="d" cx="10" cy="8.5" r="3.5"/><circle cx="10" cy="8.5" r="3.5"/><path d="M3.75 19.25a6.25 6.25 0 0 1 12.5 0"/><path d="M18.5 8v5M16 10.5h5"/>',
+    leave: '<path d="M13.5 4.75H7.75a2.5 2.5 0 0 0-2.5 2.5v9.5a2.5 2.5 0 0 0 2.5 2.5h5.75"/><path d="M10.5 12h9.25M16.5 8.25 20.25 12l-3.75 3.75"/>',
     ucheck: '<circle cx="9" cy="8" r="3.5"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 11.5l2 2 4-4"/>',
     reply: '<path d="M9.5 7.5 4.75 12l4.75 4.5"/><path d="M5 12h9a5.25 5.25 0 0 1 5.25 5.25v1"/>',
     more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
@@ -234,6 +237,23 @@
   const heardPh = new Map();
   const isBlocked = (id) => !!S.blocked[id];
   const isAccepted = (id) => !!S.contacts[id] && !S.contacts[id].req;
+  const GROUP_MAX = 32;
+  const isGroupId = (id) => typeof id === 'string' && id.length === 16 && id[0] === 'G' && [...id.slice(1)].every((ch) => ALPHABET.includes(ch));
+  const groupOf = (id) => (S.contacts[id] && S.contacts[id].group) || null;
+  const genGroupId = () => 'G' + rand(15, ALPHABET);
+  function memberName(gid, uid) {
+    if (S.me && uid === S.me.id) return tx('You');
+    const c = S.contacts[uid];
+    const g = groupOf(gid);
+    return (c && !c.group && c.name) || (g && g.names && g.names[uid]) || heardNames.get(uid) || uid || '';
+  }
+  const memberC = (gid, uid) => {
+    const c = S.contacts[uid];
+    if (c && !c.group) return c;
+    return { id: uid, name: memberName(gid, uid) };
+  };
+  const MEMBER_COLORS = ['#FF9E80', '#7FD1FF', '#B9E88B', '#D9A2FF', '#FFD86B', '#7FE0D2', '#FF9AC8', '#A5B4FF'];
+  const memberColor = (uid) => { let h = 0; for (const ch of String(uid || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return MEMBER_COLORS[h % MEMBER_COLORS.length]; };
   const pendingOut = (c) => !!c && (c.req === 'new' || c.req === 'out' || c.req === 'no');
   const NOT_FOUND = tx('User not found');
   const isHidden = (id) => !!id && (isBlocked(id) || !!(S.contacts[id] && S.contacts[id].gone));
@@ -372,7 +392,7 @@
 
   function dial(id) {
     if (!peer || !peer.open || peer.disconnected || !S.me) return;
-    if (id === S.me.id || isOpen(id) || dialing.has(id) || isBlocked(id) || !isAccepted(id)) return;
+    if (id === S.me.id || !isValidId(id) || isOpen(id) || dialing.has(id) || isBlocked(id) || !isAccepted(id)) return;
     let conn;
     try {
       conn = peer.connect(CFG.prefix + id, { reliable: true, serialization: 'json' });
@@ -740,11 +760,39 @@
   const mbBusy = new Set();
 
   async function post(id, obj) {
+    if (isGroupId(id)) return gpost(id, obj);
     if (isOpen(id) && sendTo(id, obj)) return true;
     return mailboxSend(id, obj);
   }
+  async function gpost(gid, obj) {
+    const g = groupOf(gid);
+    if (!g || g.left) return false;
+    return gsend(gid, g.members, obj);
+  }
+  async function gsend(gid, members, obj) {
+    const to = members.filter((x) => x !== S.me.id && !isBlocked(x));
+    if (!to.length) return true;
+    const f = Object.assign({}, obj, { g: gid });
+    const res = await Promise.all(to.map(async (x) => {
+      if (isOpen(x) && sendTo(x, f)) return true;
+      let ok = false;
+      try { ok = await mailboxSend(x, f); } catch (_) {}
+      if (ok && obj.t === 'msg') pingPush(x);
+      return ok;
+    }));
+    return res.some(Boolean);
+  }
 
   function dispatch(id, m) {
+    if (isGroupId(id)) {
+      post(id, wireMsg(m)).then((ok) => {
+        if (!ok || m.st !== 'pending') return;
+        m.st = 'sent';
+        saveMsgs(id);
+        if (S.active === id) updateTick(m);
+      });
+      return;
+    }
     if (isOpen(id) && sendTo(id, wireMsg(m))) {
       if (mbReady()) setTimeout(() => { if (m.st === 'pending' && !isBlocked(id) && msgsOf(id).includes(m)) mailboxDrop(id, m); }, 4000);
       return;
@@ -906,6 +954,7 @@
       if (d.t === 'msg' || d.t === 'react' || d.t === 'edit') replyBlocked(id);
       return;
     }
+    if (typeof d.g === 'string') { onGroupFrame(id, d); return; }
     if (d.t === 'blk' || d.t === 'unblk') { onBlockSignal(id, d, sentAt); return; }
     const rc = S.contacts[id];
     if (!rc || rc.req === 'in') { onStranger(id, d); return; }
@@ -952,6 +1001,191 @@
       case 'unsent': case 'unsend-no': onUnsendReply(id, d); break;
       default: break;
     }
+  }
+
+  function onGroupFrame(from, d) {
+    const gid = d.g;
+    if (!isGroupId(gid) || !S.me || from === S.me.id) return;
+    if (d.t === 'g-sync') { onGroupSync(from, gid, d); return; }
+    const g = groupOf(gid);
+    if (!g || g.left || !g.members.includes(from)) return;
+    if (!g.names[from] && heardNames.get(from)) { g.names[from] = heardNames.get(from); saveContacts(); }
+    switch (d.t) {
+      case 'msg': receive(gid, d, false, from); break;
+      case 'ack': if (typeof d.id === 'string') markMine(gid, [d.id], 'delivered'); break;
+      case 'read': if (Array.isArray(d.ids)) markMine(gid, d.ids.slice(0, 2000), 'read'); break;
+      case 'react': onReact(gid, d, from); break;
+      case 'edit': onEdit(gid, d, from); break;
+      case 'unsend': onUnsend(gid, d, from); break;
+      case 'unsent': case 'unsend-no': onUnsendReply(gid, d); break;
+      default: break;
+    }
+  }
+  function cleanMembers(list) {
+    if (!Array.isArray(list)) return null;
+    const out = [];
+    for (const x of list.slice(0, GROUP_MAX)) if (typeof x === 'string' && isValidId(x) && !out.includes(x)) out.push(x);
+    return out;
+  }
+  function mergeNames(g, names, from) {
+    if (names && typeof names === 'object') {
+      for (const [k, v] of Object.entries(names).slice(0, GROUP_MAX)) {
+        const n = cleanName(v);
+        if (isValidId(k) && n && k !== S.me.id) g.names[k] = n;
+      }
+    }
+    if (from && heardNames.get(from)) g.names[from] = heardNames.get(from);
+  }
+  function onGroupSync(from, gid, d) {
+    const members = cleanMembers(d.members);
+    if (!members || !Number.isFinite(d.ver)) return;
+    const name = cleanName(d.name);
+    const ev = d.ev && typeof d.ev === 'object' ? d.ev : {};
+    let c = S.contacts[gid];
+    const g = c && c.group;
+    if (!g) {
+      if (!isAccepted(from) || isGroupId(from) || !members.includes(S.me.id) || !members.includes(from)) return;
+      c = S.contacts[gid] = {
+        id: gid, name: name || tx('Group'), unread: 0, last: null, updated: Date.now(), seen: 0,
+        group: { members, admin: isValidId(d.admin || '') ? d.admin : from, names: {}, ver: d.ver, created: d.ver },
+      };
+      mergeNames(c.group, d.names, from);
+      saveContacts();
+      addGroupLine(gid, ev.type === 'created' ? { type: 'created', by: from } : { type: 'added', by: from, who: [S.me.id] });
+      c.unread = (c.unread || 0) + 1;
+      notify(c, tx('{name} added you to the group', { name: memberName(gid, from) }));
+      chime('in');
+      renderList();
+      updateTitle();
+      return;
+    }
+    if (g.left || !g.members.includes(from) || d.ver <= g.ver) return;
+    g.ver = d.ver;
+    mergeNames(g, d.names, from);
+    if (ev.type === 'left') {
+      g.members = g.members.filter((x) => x !== from);
+      addGroupLine(gid, { type: 'left', by: from });
+    } else {
+      const added = members.filter((x) => !g.members.includes(x));
+      if (added.length) {
+        g.members = g.members.concat(added).slice(0, GROUP_MAX);
+        addGroupLine(gid, { type: 'added', by: from, who: added });
+      }
+      if (ev.type === 'renamed' && name && name !== c.name) {
+        c.name = name;
+        addGroupLine(gid, { type: 'renamed', by: from, name });
+      }
+    }
+    saveContacts();
+    refreshGroupUI(gid);
+  }
+  function refreshGroupUI(gid) {
+    renderList();
+    if (S.active === gid) { renderChatHead(true); renderComposer(); }
+    if (openM && openM.id === 'm-gi' && giFor === gid) renderGroupInfo(gid);
+  }
+  function addGroupLine(gid, ge) {
+    const c = S.contacts[gid];
+    if (!c) return;
+    const m = { id: msgId(), me: ge.by === S.me.id, ts: Date.now(), text: '', sys: 'grp', ge, st: 'read', seen: true, rr: true };
+    const list = msgsOf(gid);
+    list.push(m);
+    trim(list);
+    saveMsgs(gid);
+    c.last = { text: groupLabel(m, gid).slice(0, 140), me: false, ts: m.ts };
+    c.updated = Date.now();
+    saveContacts();
+    if (S.active === gid) appendMessage(m);
+    renderList();
+  }
+  function groupLabel(m, gid) {
+    const ge = m.ge || {};
+    const id = gid || S.active;
+    const mine = ge.by === S.me.id;
+    const by = memberName(id, ge.by);
+    const who = (ge.who || []).map((x) => memberName(id, x)).join(', ');
+    if (ge.type === 'created') return mine ? tx('You created the group') : tx('{name} created the group', { name: by });
+    if (ge.type === 'added') return mine ? tx('You added {who}', { who }) : tx('{name} added {who}', { name: by, who });
+    if (ge.type === 'left') return mine ? tx('You left the group') : tx('{name} left the group', { name: by });
+    if (ge.type === 'renamed') return mine ? tx('You named the group “{group}”', { group: ge.name }) : tx('{name} named the group “{group}”', { name: by, group: ge.name });
+    return '';
+  }
+  function grpRow(m) {
+    const row = el('div', 'msg note-row grp-row');
+    row.dataset.id = m.id;
+    const t = el('span', 'note-line');
+    t.insertAdjacentHTML('beforeend', svg('group'));
+    t.appendChild(document.createTextNode(groupLabel(m)));
+    row.appendChild(t);
+    return row;
+  }
+  function groupSummary(c) {
+    const g = c.group;
+    if (g.left) return tx('You left this group');
+    const names = g.members.filter((x) => x !== S.me.id).map((x) => memberName(c.id, x));
+    return names.length ? names.join(', ') : tx('Only you');
+  }
+  function syncFrame(gid, ev) {
+    const c = S.contacts[gid];
+    const g = c.group;
+    return { t: 'g-sync', name: c.name, members: g.members, admin: g.admin, names: Object.assign({ [S.me.id]: S.me.name }, g.names), ver: g.ver, ev };
+  }
+  function createGroup(title, ids) {
+    const gid = genGroupId();
+    const members = [S.me.id].concat(ids.filter((x) => isValidId(x) && x !== S.me.id)).slice(0, GROUP_MAX);
+    const names = {};
+    for (const x of members) { const n = S.contacts[x] && S.contacts[x].name; if (n && x !== S.me.id) names[x] = n; }
+    const auto = members.filter((x) => x !== S.me.id).map((x) => (memberName('', x) || x).split(' ')[0]).join(', ');
+    const ver = Date.now();
+    S.contacts[gid] = { id: gid, name: (cleanName(title) || cleanName(auto) || tx('Group')), unread: 0, last: null, updated: ver, seen: 0,
+      group: { members, admin: S.me.id, names, ver, created: ver } };
+    saveContacts();
+    addGroupLine(gid, { type: 'created', by: S.me.id });
+    post(gid, syncFrame(gid, { type: 'created' }));
+    renderList();
+    return gid;
+  }
+  function addMembers(gid, ids) {
+    const c = S.contacts[gid];
+    const g = c && c.group;
+    if (!g || g.left) return;
+    const add = ids.filter((x) => isValidId(x) && !g.members.includes(x)).slice(0, GROUP_MAX - g.members.length);
+    if (!add.length) return;
+    g.members = g.members.concat(add);
+    for (const x of add) { const n = S.contacts[x] && S.contacts[x].name; if (n) g.names[x] = n; }
+    g.ver = Math.max(Date.now(), g.ver + 1);
+    saveContacts();
+    addGroupLine(gid, { type: 'added', by: S.me.id, who: add });
+    post(gid, syncFrame(gid, { type: 'added' }));
+    refreshGroupUI(gid);
+  }
+  function renameGroup(gid, title) {
+    const c = S.contacts[gid];
+    const g = c && c.group;
+    const name = cleanName(title);
+    if (!g || g.left || !name || name === c.name) return false;
+    c.name = name;
+    g.ver = Math.max(Date.now(), g.ver + 1);
+    saveContacts();
+    addGroupLine(gid, { type: 'renamed', by: S.me.id, name });
+    post(gid, syncFrame(gid, { type: 'renamed' }));
+    refreshGroupUI(gid);
+    return true;
+  }
+  async function leaveGroup(gid) {
+    const c = S.contacts[gid];
+    const g = c && c.group;
+    if (!g || g.left) return;
+    const ver = Math.max(Date.now(), g.ver + 1);
+    const before = g.members.slice();
+    const frame = { t: 'g-sync', name: c.name, members: before.filter((x) => x !== S.me.id), admin: g.admin, names: g.names, ver, ev: { type: 'left' } };
+    g.members = frame.members;
+    g.ver = ver;
+    g.left = true;
+    saveContacts();
+    addGroupLine(gid, { type: 'left', by: S.me.id });
+    refreshGroupUI(gid);
+    await gsend(gid, before, frame);
   }
 
   const REQ_PREVIEW = { new: tx('Request to chat'), out: tx('Request sent'), no: tx('Request declined') };
@@ -1114,6 +1348,119 @@
     row.appendChild(t);
     return row;
   }
+  let gpMode = 'create';
+  let gpFor = null;
+  const gpSel = new Set();
+  function gpCandidates() {
+    const g = gpFor && groupOf(gpFor);
+    return Object.values(S.contacts)
+      .filter((c) => !c.group && !c.req && !c.gone && isValidId(c.id) && !isBlocked(c.id) && !(g && g.members.includes(c.id)))
+      .sort((a, b) => realName(a).localeCompare(realName(b)));
+  }
+  function openGroupPicker(mode, gid) {
+    gpMode = mode;
+    gpFor = gid || null;
+    gpSel.clear();
+    $('#m-gnew-title').textContent = mode === 'add' ? tx('Add people') : tx('New group');
+    $('#gnew-name-row').hidden = mode === 'add';
+    $('#in-gtitle').value = '';
+    $('#in-gsearch').value = '';
+    renderGroupPicker();
+    openModal('m-gnew');
+  }
+  function renderGroupPicker() {
+    const q = $('#in-gsearch').value.trim().toLowerCase();
+    const all = gpCandidates();
+    const list = all.filter((c) => !q || realName(c).toLowerCase().includes(q) || c.id.toLowerCase().includes(q));
+    const ul = $('#gpick');
+    ul.textContent = '';
+    $('#gpick-empty').hidden = all.length > 0;
+    for (const c of list) {
+      const li = el('li');
+      const lab = el('label', 'pick');
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.value = c.id;
+      cb.checked = gpSel.has(c.id);
+      const av = el('span', 'avatar sm');
+      setAvatar(av, c);
+      const nm = el('span', 'pick-name gpick-name');
+      const b = el('b', null, realName(c));
+      b.dir = 'auto';
+      nm.append(b, el('small', 'mono', c.id));
+      const vs = el('span', 'vslot');
+      setBadge(vs, c.id);
+      lab.append(cb, av, nm, vs, el('span', 'pick-box'));
+      cb.addEventListener('change', () => { if (cb.checked) gpSel.add(c.id); else gpSel.delete(c.id); updateGroupPicker(); });
+      li.appendChild(lab);
+      ul.appendChild(li);
+    }
+    updateGroupPicker();
+  }
+  function updateGroupPicker() {
+    const n = gpSel.size;
+    const go = $('#gnew-go');
+    const need = gpMode === 'add' ? 1 : 2;
+    go.disabled = n < need;
+    go.textContent = gpMode === 'add'
+      ? (n ? tx('Add {n}', { n }) : tx('Add people'))
+      : (n >= 2 ? tx('Create group ({n})', { n: n + 1 }) : tx('Pick at least 2 people'));
+    const chips = $('#gchips');
+    chips.textContent = '';
+    for (const id of gpSel) {
+      const c = S.contacts[id];
+      const chip = el('button', 'gchip');
+      chip.type = 'button';
+      const av = el('span', 'avatar');
+      setAvatar(av, c);
+      chip.append(av, el('span', null, realName(c).split(' ')[0]));
+      chip.insertAdjacentHTML('beforeend', svg('x'));
+      chip.addEventListener('click', () => { gpSel.delete(id); renderGroupPicker(); });
+      chips.appendChild(chip);
+    }
+    const t = cleanName($('#in-gtitle').value);
+    $('#gnew-av').dataset.letter = t ? firstLetter(t) : '#';
+  }
+  let giFor = null;
+  function openGroupInfo(gid) {
+    giFor = gid;
+    renderGroupInfo(gid);
+    openModal('m-gi');
+  }
+  function renderGroupInfo(gid) {
+    const c = S.contacts[gid];
+    const g = c && c.group;
+    if (!g) return;
+    setAvatar($('#gi-av'), c);
+    $('#gi-title').textContent = c.name;
+    const inp = $('#in-gname');
+    if (document.activeElement !== inp) inp.value = c.name;
+    inp.disabled = !!g.left;
+    $('#gi-save').hidden = !!g.left;
+    $('#gi-count').textContent = g.left ? tx('You left this group') : tx('{n} members', { n: g.members.length });
+    $('#gi-add').hidden = !!g.left || g.members.length >= GROUP_MAX;
+    $('#gi-leave').hidden = !!g.left;
+    $('#gi-delete').hidden = !g.left;
+    const ul = $('#gi-list');
+    ul.textContent = '';
+    const order = g.members.slice().sort((a, b) => (a === S.me.id ? -1 : b === S.me.id ? 1 : memberName(gid, a).localeCompare(memberName(gid, b))));
+    for (const uid of order) {
+      const li = el('li', 'gi-item');
+      const av = el('span', 'avatar sm');
+      setAvatar(av, uid === S.me.id ? S.me : memberC(gid, uid));
+      const who = el('span', 'gi-who');
+      const top = el('span', 'gi-top');
+      const nm = el('b', null, uid === S.me.id ? S.me.name + ' · ' + tx('You') : memberName(gid, uid));
+      nm.dir = 'auto';
+      const vs = el('span', 'vslot');
+      setBadge(vs, uid);
+      top.append(nm, vs);
+      who.append(top, el('small', 'mono', uid));
+      li.append(av, who);
+      if (uid === g.admin) li.appendChild(el('span', 'gi-tag', tx('Admin')));
+      ul.appendChild(li);
+    }
+  }
   const langName = (code) => (I18N.langs.find((x) => x[0] === code) || ['', code])[1];
   function renderLang() {
     const cur = langName(I18N.lang);
@@ -1201,12 +1548,13 @@
     }
   }
 
-  function receive(id, d, hold) {
+  function receive(id, d, hold, from) {
     if (typeof d.id !== 'string' || d.id.length > 40) return;
     const text = cleanText(d.text).trim();
     const media = cleanMedia(d.media);
     if (!text && !media) return;
-    if (!hold) post(id, { t: 'ack', id: d.id });
+    const grp = isGroupId(id) && from;
+    if (!hold) { if (grp) post(from, { t: 'ack', id: d.id, g: id }); else post(id, { t: 'ack', id: d.id }); }
 
     const list = msgsOf(id);
     if (list.some((m) => m.id === d.id)) return;
@@ -1214,6 +1562,7 @@
     const c = ensureContact(id);
     const ts = Number.isFinite(d.ts) && d.ts > 0 ? Math.min(d.ts, Date.now()) : Date.now();
     const m = { id: d.id, me: false, text, ts, seen: false, rr: false };
+    if (grp) m.from = from;
     if (media) m.media = media;
     if (d.fw) m.fw = true;
     if (Number.isFinite(d.ed) && d.ed > 0) m.ed = d.ed;
@@ -1221,6 +1570,11 @@
     const re = d.re;
     if (re && typeof re === 'object' && typeof re.id === 'string' && re.id.length <= 40 && typeof re.text === 'string') {
       m.re = { id: re.id, text: cleanText(re.text).slice(0, 160), me: re.by === 'r' };
+      if (grp) {
+        const rf = typeof re.from === 'string' && isValidId(re.from) ? re.from : '';
+        m.re.me = rf === S.me.id;
+        m.re.from = rf;
+      }
     }
     list.push(m);
     trim(list);
@@ -1228,14 +1582,15 @@
     if (hold) return;
     setTyping(id, false);
 
-    c.last = { text: mediaLabel(m).slice(0, 140), me: false, ts };
+    const label = grp ? memberName(id, from) + ': ' + mediaLabel(m) : mediaLabel(m);
+    c.last = { text: label.slice(0, 140), me: false, ts };
     c.updated = Date.now();
     if (isViewing(id)) {
       m.seen = true;
       flushReceipts(id);
     } else {
       c.unread = (c.unread || 0) + 1;
-      notify(c, mediaLabel(m), m.id);
+      notify(c, label, m.id);
     }
     chime('in');
     saveContacts();
@@ -1304,6 +1659,7 @@
   function wireMsg(m) {
     const o = { t: 'msg', id: m.id, text: m.text, ts: m.ts };
     if (m.re) o.re = { id: m.re.id, text: String(m.re.text || '').slice(0, 300), by: m.re.me ? 's' : 'r' };
+    if (m.re && m.re.from) o.re.from = m.re.from;
     if (m.fw) o.fw = 1;
     if (m.ed) o.ed = m.ed;
     if (m.ttl) o.ttl = m.ttl;
@@ -1331,18 +1687,23 @@
     return msgsOf(id).find((m) => m.id === mid) || null;
   }
 
-  function onReact(id, d) {
+  function onReact(id, d, from) {
     if (typeof d.id !== 'string') return;
     const m = findMsg(id, d.id);
     if (!m || m.del) return;
     const e = isEmoji(d.e) ? d.e : '';
-    m.rx = m.rx || {};
-    if (e) m.rx.them = e; else delete m.rx.them;
+    if (from) {
+      m.rxg = m.rxg || {};
+      if (e) m.rxg[from] = e; else delete m.rxg[from];
+    } else {
+      m.rx = m.rx || {};
+      if (e) m.rx.them = e; else delete m.rx.them;
+    }
     saveMsgs(id);
     if (S.active === id) refreshRow(m, true);
     if (e && m.me && !isViewing(id)) {
       const c = S.contacts[id];
-      if (c && document.visibilityState === 'visible') toast(tx('Reacted {emoji} to your message', { emoji: e }), { title: nameOf(c), onClick: () => openChat(id) });
+      if (c && document.visibilityState === 'visible') toast(tx('Reacted {emoji} to your message', { emoji: e }), { title: from ? memberName(id, from) : nameOf(c), onClick: () => openChat(id) });
     }
   }
 
@@ -1456,6 +1817,7 @@
     const gone = !!(c && isHidden(c.id));
     const photo = !gone && c && c.photo && PHOTO_RE.test(c.photo) ? c.photo : '';
     node.classList.toggle('gone', gone);
+    node.classList.toggle('grp', !!(c && c.group));
     node.dataset.letter = gone ? '?' : photo ? '' : c ? (c.name ? firstLetter(c.name) : '#') : '';
     node.style.backgroundImage = photo ? `url("${photo}")` : '';
     node.classList.toggle('has-photo', !!photo);
@@ -1699,6 +2061,7 @@
     const p = S.presence.get(id);
     if (isHidden(id)) text = '';
     else if (c && c.req) text = c.req === 'out' ? tx('Request sent') : c.req === 'no' ? tx('Request declined') : '';
+    else if (c && c.group) text = groupSummary(c);
     else if (S.typing.has(id)) { text = tx('typing…'); cls = 'typing'; }
     else if (p === 'online') { text = tx('Active now'); cls = 'on'; }
     else if (S.net !== 'online') text = S.net === 'offline' ? tx('No internet') : tx('Connecting…');
@@ -1878,7 +2241,7 @@
     const out = [];
     const gap = !prev || startOfDay(prev.ts) !== startOfDay(m.ts) || m.ts - prev.ts > STAMP_GAP;
     if (gap) out.push(el('div', 'day', stampLabel(m.ts)));
-    const cont = !gap && prev && prev.me === m.me && !prev.sys && !m.sys && m.ts - prev.ts < GROUP_GAP;
+    const cont = !gap && prev && prev.me === m.me && (prev.from || '') === (m.from || '') && !prev.sys && !m.sys && m.ts - prev.ts < GROUP_GAP;
     out.push(bubbleFor(m, cont));
     return out;
   }
@@ -1918,16 +2281,25 @@
     if (m.sys === 'call') return callRow(m);
     if (m.sys === 'dm') return dmRow(m);
     if (m.sys === 'req') return noteRow(m);
+    if (m.sys === 'grp') return grpRow(m);
     if (m.del) return delRow(m, cont);
     const row = el('div', 'msg ' + (m.me ? 'me' : 'them') + (cont ? ' cont' : ''));
     row.dataset.id = m.id;
+    const inGroup = isGroupId(S.active);
     if (!m.me) {
       const mini = el('span', 'avatar mini-av');
-      setAvatar(mini, S.contacts[S.active]);
+      setAvatar(mini, inGroup ? memberC(S.active, m.from) : S.contacts[S.active]);
       row.appendChild(mini);
     }
     if (!m.media && isJumbo(m.text)) row.classList.add('jumbo');
     const b = el('div', 'bubble');
+    if (inGroup && !m.me && !cont) {
+      const who = el('span', 'sender', memberName(S.active, m.from));
+      who.style.color = memberColor(m.from);
+      who.dir = 'auto';
+      b.appendChild(who);
+      row.classList.add('has-sender');
+    }
     if (isRtl(m.text)) b.classList.add('rtl');
     if (m.fw) b.appendChild(el('span', 'fw-label', tx('↪ Forwarded')));
     if (S.contacts[S.active] && S.contacts[S.active].pin === m.id) row.classList.add('pinned');
@@ -1935,7 +2307,7 @@
       const q = el('button', 'quote');
       q.type = 'button';
       q.dataset.ref = m.re.id;
-      q.appendChild(el('b', null, m.re.me ? tx('You') : nameOf(S.contacts[S.active])));
+      q.appendChild(el('b', null, m.re.me ? tx('You') : isGroupId(S.active) ? memberName(S.active, m.re.from) : nameOf(S.contacts[S.active])));
       const qt = el('span', null, m.re.text.replace(/\s+/g, ' '));
       qt.dir = 'auto';
       q.appendChild(qt);
@@ -1997,6 +2369,12 @@
   }
 
   function reactionsOf(m) {
+    if (m.rxg && Object.keys(m.rxg).length) {
+      const all = Object.values(m.rxg).concat(m.rx && m.rx.me ? [m.rx.me] : []);
+      const cnt = {};
+      for (const e of all) cnt[e] = (cnt[e] || 0) + 1;
+      return Object.entries(cnt).map(([e, n]) => (n > 1 ? e + ' ' + n : e));
+    }
     if (!m.rx) return [];
     const { me, them } = m.rx;
     if (me && them && me === them) return [me + ' 2'];
@@ -2181,7 +2559,8 @@
   function startReply(m) {
     if (!S.active || !m || m.del) return;
     S.reply = { id: m.id, text: mediaLabel(m).slice(0, 160), me: m.me };
-    $('#reply-name').textContent = m.me ? tx('Replying to yourself') : tx('Replying to {name}', { name: nameOf(S.contacts[S.active]) });
+    if (isGroupId(S.active)) S.reply.from = m.me ? S.me.id : m.from;
+    $('#reply-name').textContent = m.me ? tx('Replying to yourself') : tx('Replying to {name}', { name: isGroupId(S.active) ? memberName(S.active, m.from) : nameOf(S.contacts[S.active]) });
     $('#reply-text').textContent = mediaLabel(m).replace(/\s+/g, ' ');
     $('#reply-wrap').classList.add('show');
     input.focus({ preventScroll: true });
@@ -2232,10 +2611,11 @@
     if (m.st === 'pending' || m.st === 'uploading') return;
     post(id, { t: 'edit', id: m.id, text: m.text, ts: m.ed }).then((ok) => { if (ok) { delete m.edp; saveMsgs(id); } });
   }
-  function onEdit(id, d) {
+  function onEdit(id, d, from) {
     if (typeof d.id !== 'string' || !Number.isFinite(d.ts)) return;
     const m = findMsg(id, d.id);
     if (!m || m.me || m.del) return;
+    if (from && m.from !== from) return;
     if (d.ts <= (m.ed || 0)) return;
     const text = cleanText(d.text).trim();
     if (!text && !m.media) return;
@@ -2327,7 +2707,8 @@
     fwMsg = m;
     const ul = $('#fw-list');
     ul.textContent = '';
-    const ids = Object.keys(S.contacts).sort((a, b) => (S.contacts[b].updated || 0) - (S.contacts[a].updated || 0));
+    const ids = Object.keys(S.contacts).filter((k) => !S.contacts[k].req && !(S.contacts[k].group && S.contacts[k].group.left))
+      .sort((a, b) => (S.contacts[b].updated || 0) - (S.contacts[a].updated || 0));
     $('#fw-empty').hidden = ids.length > 0;
     for (const cid of ids) {
       const li = el('li');
@@ -2564,6 +2945,41 @@
     renderList();
   }
 
+  function deleteWithUndo(m) {
+    const cid = S.active;
+    const list = msgsOf(cid);
+    const at = list.indexOf(m);
+    if (at < 0) return;
+    deleteMsg(m, cid);
+    toast(tx('Message deleted'), {
+      icon: 'trash',
+      ms: 10000,
+      close: true,
+      action: { label: tx('Undo'), onClick: () => restoreMsg(cid, m, at) },
+    });
+  }
+  function restoreMsg(cid, m, at) {
+    if (!S.contacts[cid]) return;
+    const list = msgsOf(cid);
+    if (list.some((x) => x.id === m.id)) return;
+    if (m.st === 'uploading') m.st = 'failed';
+    let i = Math.min(at, list.length);
+    while (i > 0 && list[i - 1].ts > m.ts) i--;
+    while (i < list.length && list[i].ts < m.ts) i++;
+    list.splice(i, 0, m);
+    saveMsgs(cid);
+    const c = S.contacts[cid];
+    const last = list[list.length - 1];
+    c.last = { text: mediaLabel(last).slice(0, 140), me: last.me, ts: last.ts };
+    saveContacts();
+    if (S.active === cid) {
+      renderMessages(null, true);
+      const row = box.querySelector(`.msg[data-id="${CSS.escape(m.id)}"]`);
+      if (row) row.classList.add('del-in');
+    }
+    renderList();
+  }
+
   function tombstone(m, cid) {
     const list = msgsOf(cid);
     const i = list.indexOf(m);
@@ -2630,19 +3046,20 @@
     saveUnsendQ();
   }
 
-  function onUnsend(cid, d) {
+  function onUnsend(cid, d, from) {
     if (typeof d.id !== 'string') return;
+    const back = (f) => (from ? post(from, Object.assign(f, { g: cid })) : post(cid, f));
     const m = findMsg(cid, d.id);
-    if (!m) { post(cid, { t: 'unsent', id: d.id }); return; }
-    if (m.me) return;
-    if (m.del) { post(cid, { t: 'unsent', id: d.id }); return; }
+    if (!m) { back({ t: 'unsent', id: d.id }); return; }
+    if (m.me || (from && m.from !== from)) return;
+    if (m.del) { back({ t: 'unsent', id: d.id }); return; }
     const now = Date.now();
     const at = Number.isFinite(d.at) && d.at >= m.ts - 60000 && d.at <= now + 60000 ? d.at : now;
-    if (m.seen && at - m.ts > UNSEND_WINDOW + 60000) { post(cid, { t: 'unsend-no', id: d.id }); return; }
+    if (m.seen && at - m.ts > UNSEND_WINDOW + 60000) { back({ t: 'unsend-no', id: d.id }); return; }
     if (voOpen && voOpen.m === m) closeVO();
     if (m.media && m.media.vo && Array.isArray(m.media.parts)) deleteBlobs(m.media.parts);
     tombstone(m, cid);
-    post(cid, { t: 'unsent', id: d.id });
+    back({ t: 'unsent', id: d.id });
   }
 
   function onUnsendReply(cid, d) {
@@ -2708,6 +3125,7 @@
     $('[data-act="forward"]', ctxCard).hidden = !(ready && m.st !== 'uploading' && m.st !== 'failed');
     const pinned = (S.contacts[S.active] || {}).pin === m.id;
     $('#ctx-pin-label').textContent = pinned ? tx('Unpin') : tx('Pin');
+    $('[data-act="pin"]', ctxCard).hidden = isGroupId(S.active);
     $('#ctx-star-label').textContent = m.star ? tx('Unstar') : tx('Star');
     $('[data-act="unsend"]', ctxCard).hidden = !canUnsend(m);
     rr.hidden = !!m.del;
@@ -2774,10 +3192,7 @@
       const ok = await confirmBox(tx('Unsend for everyone?'), m.st === 'read' ? tx('They’ve seen it, but it will be removed from their chat too.') : '', tx('Unsend'));
       if (ok) unsendMsg(m);
     }
-    else if (act.dataset.act === 'delete') {
-      const ok = await confirmBox(tx('Delete for you?'), '', tx('Delete'));
-      if (ok) deleteMsg(m);
-    }
+    else if (act.dataset.act === 'delete') deleteWithUndo(m);
   });
   let ctxScroll = 0;
 
@@ -3150,6 +3565,7 @@
     if (m.sys === 'call') return (m.call && m.call.v ? '📹 ' : '📞 ') + callLabel(m);
     if (m.sys === 'dm') return dmLabel(m);
     if (m.sys === 'req') return noteLabel(m);
+    if (m.sys === 'grp') return groupLabel(m);
     if (m.del) return m.me ? tx('You unsent a message') : tx('Message deleted');
     if (!m.media) return m.text;
     const md = m.media;
@@ -3559,7 +3975,7 @@
     pendingFile = Object.assign({ kind, chat: id, name: cleanFileName(file.name), mime, preview: kind === 'file' ? null : URL.createObjectURL(prep.blob) }, prep);
 
     const vt = $('#vo-toggle');
-    vt.hidden = (kind !== 'image' && kind !== 'video') || !storageReady();
+    vt.hidden = (kind !== 'image' && kind !== 'video') || !storageReady() || isGroupId(id);
     vt.setAttribute('aria-pressed', 'false');
     $('#vo-sub').textContent = tx('Off · stays in the chat');
     const pv = $('#media-preview');
@@ -4145,7 +4561,10 @@
   function renderComposer() {
     const id = S.active;
     const c = id && S.contacts[id];
-    const r = c && pendingOut(c) ? c.req : '';
+    const grp = !!(c && c.group);
+    const r = c && pendingOut(c) ? c.req : grp && c.group.left ? 'left' : '';
+    $('#btn-voice').hidden = grp;
+    $('#btn-video').hidden = grp;
     $('#composer').hidden = !!r;
     $('#blocked-bar').hidden = true;
     const bar = $('#req-bar');
@@ -4153,7 +4572,7 @@
     bar.dataset.state = r;
     $('#btn-voice').classList.toggle('locked', !!r);
     $('#btn-video').classList.toggle('locked', !!r);
-    $('#btn-dm').hidden = !!r;
+    $('#btn-dm').hidden = !!r || grp;
     if (!r) return;
     cancelReply();
     closeEmoji();
@@ -4162,6 +4581,7 @@
       new: [tx('Send a chat request'), tx('Hush keeps chats private. {name} needs to accept before you can message or call.', { name: who }), tx('Request to Chat')],
       out: [tx('Request sent'), tx('You can chat once {name} accepts.', { name: who }), ''],
       no: [tx('Request declined'), tx('{name} declined your chat request.', { name: who }), tx('Request again')],
+      left: [tx('You left this group'), tx('You can’t send messages to this group anymore.'), ''],
     }[r];
     $('#req-title').textContent = T[0];
     $('#req-sub').textContent = T[1];
@@ -4325,6 +4745,7 @@
 
   let profileAnim = null;
   function openProfile() {
+    if (S.active && isGroupId(S.active)) { openGroupInfo(S.active); return; }
     if (!S.active || !profileEl.hidden) return;
     fillProfile();
     profileEl.hidden = false;
@@ -4382,6 +4803,21 @@
     if (opts.onClick) {
       t.classList.add('clickable');
       t.addEventListener('click', () => { opts.onClick(); hide(); });
+    }
+    if (opts.action) {
+      t.classList.add('has-act');
+      const a = el('button', 'toast-act', opts.action.label);
+      a.type = 'button';
+      a.addEventListener('click', (e) => { e.stopPropagation(); hide(); opts.action.onClick(); });
+      t.appendChild(a);
+    }
+    if (opts.close) {
+      const x = el('button', 'toast-x');
+      x.type = 'button';
+      x.setAttribute('aria-label', tx('Close'));
+      x.innerHTML = svg('x');
+      x.addEventListener('click', (e) => { e.stopPropagation(); hide(); });
+      t.appendChild(x);
     }
     wrap.appendChild(t);
     let gone = false;
@@ -5621,6 +6057,45 @@
     $('#pf-dm').addEventListener('click', openDm);
     $('#btn-dm').addEventListener('click', () => { closeModal(true); openDm(); });
     $('#btn-requests').addEventListener('click', openRequests);
+    $('#btn-new-group').addEventListener('click', () => openGroupPicker('create'));
+    $('#in-gsearch').addEventListener('input', renderGroupPicker);
+    $('#in-gtitle').addEventListener('input', updateGroupPicker);
+    $('#f-gnew').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ids = [...gpSel];
+      if (gpMode === 'add') {
+        if (!ids.length || !gpFor) return;
+        const gid = gpFor;
+        closeModal(true);
+        addMembers(gid, ids);
+        toast(tx('Added to the group'), { icon: 'check' });
+        return;
+      }
+      if (ids.length < 2) return;
+      const gid = createGroup($('#in-gtitle').value, ids);
+      closeModal(true);
+      openChat(gid);
+    });
+    $('#f-gname').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (giFor && renameGroup(giFor, $('#in-gname').value)) toast(tx('Group name saved'), { icon: 'check' });
+      $('#in-gname').blur();
+    });
+    $('#gi-add').addEventListener('click', () => { const gid = giFor; closeModal(true); openGroupPicker('add', gid); });
+    $('#gi-leave').addEventListener('click', async () => {
+      const gid = giFor;
+      const ok = await confirmBox(tx('Leave this group?'), tx('You won’t get new messages from this group.'), tx('Leave'));
+      if (!ok || !gid) return;
+      await leaveGroup(gid);
+      toast(tx('You left the group'), { icon: 'check' });
+    });
+    $('#gi-delete').addEventListener('click', async () => {
+      const gid = giFor;
+      const ok = await confirmBox(tx('Delete this chat?'), '', tx('Delete'));
+      if (!ok || !gid) return;
+      dropContact(gid);
+      toast(tx('Chat deleted'), { icon: 'check' });
+    });
     $('#btn-lang').addEventListener('click', () => { closeModal(true); openLang(); });
     $('#btn-lang-welcome').addEventListener('click', openLang);
     renderLang();
@@ -5887,6 +6362,7 @@
     $('#btn-chat-menu').addEventListener('click', () => {
       const c = S.contacts[S.active];
       if (!c) return;
+      if (c.group) { openGroupInfo(c.id); return; }
       $('#m-chat-title').textContent = nameOf(c);
       $('#m-chat-id').textContent = c.id;
       $('#btn-block-label').textContent = isBlocked(c.id) ? tx('Unblock') : tx('Block');
@@ -5904,6 +6380,7 @@
       const ok = await confirmBox(tx('Delete this chat?'), '', tx('Delete'));
       if (!ok) return;
       if (c.req === 'out') queueReqFrame(id, 'req-cancel');
+      if (c.group && !c.group.left) await leaveGroup(id);
       closeChat();
       delete S.contacts[id];
       delete S.msgs[id];

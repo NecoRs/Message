@@ -2323,3 +2323,60 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 @media (prefers-reduced-motion: reduce) {
   .msg.me.enter:not(.err) .bubble:not(.media-only):not(.del-bubble) { animation: bubbleTint linear both; animation-timeline: view(); }
 }
+
+.toast.has-act { padding-inline-end: 8px; }
+.toast-act {
+  flex: none; margin-inline-start: 6px; padding: 6px 12px; border: 0; border-radius: 999px;
+  background: rgba(91, 80, 236, .14); color: #4B40E0; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.toast-act:active { transform: scale(.94); }
+.toast-x { flex: none; width: 28px; height: 28px; margin-inline-start: -2px; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: inherit; opacity: .55; cursor: pointer; }
+.toast-x .i { width: 16px; height: 16px; }
+.msg.del-in .bubble { animation: riseIn .3s var(--out) both; }
+
+/* Groups */
+.new-group {
+  display: flex; align-items: center; gap: 12px; width: calc(100% - 28px); margin: 8px 14px 2px; padding: 10px 12px;
+  border: 0; border-radius: 18px; background: var(--bg-2); color: var(--fg); font: inherit; text-align: start; cursor: pointer;
+}
+.ng-ic { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(140deg, var(--g2), var(--g4)); color: #fff; box-shadow: 0 6px 18px rgba(91, 80, 236, .3); }
+.ng-ic .i { width: 23px; height: 23px; }
+.ng-ic .i .d { fill-opacity: .3; }
+.ng-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ng-text b { font-size: 15px; font-weight: 650; }
+.ng-text small { color: var(--muted); font-size: 12.5px; }
+.ng-go { width: 18px; height: 18px; flex: none; color: var(--muted); }
+[dir="rtl"] .ng-go { transform: scaleX(-1); }
+.avatar.grp { background-color: transparent; background-image: linear-gradient(140deg, var(--g2), var(--g4)); color: #fff; }
+.bubble .sender { display: block; font-size: 12.5px; font-weight: 650; line-height: 1.3; margin: 0 0 2px; }
+.gnew-name { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.gnew-name[hidden] { display: none; }
+.gnew-av { --s: 46px; flex: none; }
+.gnew-name .input { flex: 1; }
+.gsearch { margin: 0 0 8px; }
+.gchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.gchips:empty { display: none; }
+.gchip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px 0 4px; border: 0; border-radius: 16px; background: rgba(91, 80, 236, .16); color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; animation: popIn .2s var(--out) both; }
+.gchip .avatar { --s: 24px; font-size: 11px; }
+.gchip .i { width: 14px; height: 14px; opacity: .7; }
+.gpick { max-height: 42vh; margin-bottom: 12px; }
+.gpick-name { display: grid; gap: 1px; }
+.gpick-name b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gpick-name small { color: var(--muted); font-size: 12px; letter-spacing: .06em; font-weight: 500; }
+.gpick .pick input:checked ~ .pick-box { background: linear-gradient(140deg, var(--g2), var(--g4)); border-color: transparent; }
+.gpick-empty { text-align: center; padding: 18px 8px; }
+.gi-hero { display: grid; justify-items: center; gap: 10px; padding: 4px 0 14px; }
+.gi-av { --s: 78px; font-size: 30px; }
+.gi-name { display: flex; gap: 8px; width: 100%; }
+.gi-name .input { flex: 1; text-align: center; font-weight: 600; }
+.gi-name .btn[hidden] { display: none; }
+.gi-count { margin: 0; color: var(--muted); font-size: 13.5px; }
+.gi-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 2px; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
+.gi-item { display: flex; align-items: center; gap: 12px; padding: 8px 4px; }
+.gi-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.gi-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.gi-top b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gi-who small { color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+.gi-tag { flex: none; font-size: 12px; font-weight: 650; color: #A99CFF; background: rgba(91, 80, 236, .16); padding: 3px 9px; border-radius: 999px; }
+.gi .row-btn[hidden] { display: none; }
+.grp-row .note-line .i { color: var(--accent-hi); }
